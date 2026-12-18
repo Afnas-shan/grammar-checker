@@ -1,0 +1,381 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CopyButton from "./CopyButton";
+import DictionaryModal from "./DictionaryModal";
+import KeyBanner from "./KeyBanner";
+import ScoreBars from "./ScoreBars";
+import { newId, postJson } from "@/lib/api-client";
+import { formatReadingTime, getTextStats } from "@/lib/stats";
+import type { CheckResult, SavedCheck, WritingGoals } from "@/lib/types";
+
+const EXAMPLE =
+  "i has went to the market yesterday and buyed alot of fresh vegtables. the seller was very freindly but the prices was more higher then last week, so i only bought few things for dinner.";
+
+const AUDIENCES = ["General", "Knowledgeable", "Expert"];
+const FORMALITIES = ["Informal", "Neutral", "Formal"];
+const DOMAINS = [
+  "General",
+  "Academic",
+  "Business",
+  "Email",
+  "Creative",
+  "Technical",
+];
+
+type View = "corrected" | "formal" | "friendly" | "concise";
+const VIEWS: Array<[View, string]> = [
+  ["corrected", "Corrected"],
+  ["formal", "Formal"],
+  ["friendly", "Friendly"],
+  ["concise", "Concise"],
+];
+
+export default function CheckTab({
+  onSave,
+  restore,
+  hasKey,
+  onOpenSettings,
+}: {
+  onSave: (check: SavedCheck) => void;
+  restore: { check: SavedCheck; nonce: number } | null;
+  hasKey: boolean;
+  onOpenSettings: () => void;
+}) {
+  const [text, setText] = useState(restore?.check.text ?? "");
+  const [goals, setGoals] = useState<WritingGoals>(
+    restore?.check.goals ?? {
+      audience: "General",
+      formality: "Neutral",
+      domain: "General",
+    },
+  );
+  const [result, setResult] = useState<CheckResult | null>(
+    restore?.check.result ?? null,
+  );
+  const [view, setView] = useState<View>("corrected");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [autoCheck, setAutoCheck] = useState(false);
+  const [dictWord, setDictWord] = useState<string | null>(null);
+  const lastCheckedRef = useRef(restore?.check.text ?? "");
+  const requestRef = useRef(0);
+
+  const stats = useMemo(() => getTextStats(text), [text]);
+
+  const runCheck = useCallback(
+    async (textToCheck: string, goalsToUse: WritingGoals) => {
+      const trimmed = textToCheck.trim();
+      if (!trimmed) {
+        setError("Please write or paste some text first.");
+        return;
+      }
+      const requestId = ++requestRef.current;
+      setLoading(true);
+      setError("");
+      try {
+        const data = await postJson<CheckResult>("/api/check", {
+          text: textToCheck,
+          goals: goalsToUse,
+        });
+        if (requestRef.current !== requestId) return;
+        lastCheckedRef.current = textToCheck;
+        setResult(data);
+        setView("corrected");
+        onSave({
+          id: newId(),
+          createdAt: Date.now(),
+          text: textToCheck,
+          goals: goalsToUse,
+          result: data,
+        });
+      } catch (err) {
+        if (requestRef.current !== requestId) return;
+        setError(
+          err instanceof Error ? err.message : "Something went wrong.",
+        );
+      } finally {
+        if (requestRef.current === requestId) setLoading(false);
+      }
+    },
+    [onSave],
+  );
+
+  // Auto-check: wait until the user stops typing.
+  useEffect(() => {
+    if (!autoCheck) return;
+    if (!text.trim() || text === lastCheckedRef.current) return;
+    const timer = setTimeout(() => {
+      void runCheck(text, goals);
+    }, 1800);
+    return () => clearTimeout(timer);
+  }, [autoCheck, text, goals, runCheck]);
+
+  const displayedText = result
+    ? view === "corrected"
+      ? result.correctedText
+      : result.rewrites[view]
+    : "";
+
+  function renderClickableText(value: string) {
+    return value.split(/(\s+)/).map((token, i) => {
+      const word = token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}'’-]+$/gu, "");
+      if (!word || !/\p{L}/u.test(word)) {
+        return <span key={i}>{token}</span>;
+      }
+      const prefix = token.slice(0, token.indexOf(word));
+      const suffix = token.slice(token.indexOf(word) + word.length);
+      return (
+        <span key={i}>
+          {prefix}
+          <button
+            type="button"
+            onClick={() => setDictWord(word)}
+            className="rounded px-0.5 underline decoration-emerald-300 decoration-dotted underline-offset-4 transition hover:bg-emerald-50"
+            title={`Tap for dictionary: ${word}`}
+          >
+            {word}
+          </button>
+          {suffix}
+        </span>
+      );
+    });
+  }
+
+  const selectClass =
+    "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+
+  return (
+    <div className="space-y-4">
+      {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
+      <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+        <div className="grid grid-cols-3 gap-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Audience
+            </span>
+            <select
+              className={selectClass}
+              value={goals.audience}
+              onChange={(e) =>
+                setGoals({ ...goals, audience: e.target.value })
+              }
+            >
+              {AUDIENCES.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Formality
+            </span>
+            <select
+              className={selectClass}
+              value={goals.formality}
+              onChange={(e) =>
+                setGoals({ ...goals, formality: e.target.value })
+              }
+            >
+              {FORMALITIES.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Domain
+            </span>
+            <select
+              className={selectClass}
+              value={goals.domain}
+              onChange={(e) => setGoals({ ...goals, domain: e.target.value })}
+            >
+              {DOMAINS.map((o) => (
+                <option key={o}>{o}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <label className="mt-4 block">
+          <span className="sr-only">Text to check</span>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={7}
+            maxLength={8000}
+            placeholder="Type or paste your text here, in any language…"
+            className="w-full resize-y rounded-2xl border border-neutral-300 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+          />
+        </label>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
+          <span>
+            {stats.words} words · {stats.sentences} sentences ·{" "}
+            {stats.characters} characters
+          </span>
+          <label className="ml-auto flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={autoCheck}
+              onChange={(e) => setAutoCheck(e.target.checked)}
+              className="h-4 w-4 accent-emerald-600"
+            />
+            Auto-check
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void runCheck(text, goals)}
+            disabled={loading}
+            className="flex-1 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+          >
+            {loading ? "Checking…" : "Check my text"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setText(EXAMPLE)}
+            className="rounded-full border border-neutral-300 px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+          >
+            Try an example
+          </button>
+          {text && (
+            <button
+              type="button"
+              onClick={() => {
+                setText("");
+                setResult(null);
+                setError("");
+                lastCheckedRef.current = "";
+              }}
+              className="rounded-full border border-neutral-300 px-4 py-3 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {error && (
+          <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+      </section>
+
+      {result && (
+        <>
+          <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+            <ScoreBars scores={result.scores} />
+            <div className="mt-3 flex flex-wrap gap-2 text-sm">
+              <span className="rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-800">
+                Tone: {result.tone}
+              </span>
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-neutral-700">
+                {result.issues.length}{" "}
+                {result.issues.length === 1 ? "fix" : "fixes"}
+              </span>
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-neutral-700">
+                Readability: {stats.readabilityLabel}
+                {stats.readability !== null ? ` (${stats.readability})` : ""}
+              </span>
+              <span className="rounded-full bg-neutral-100 px-3 py-1 text-neutral-700">
+                Reading time: {formatReadingTime(stats.readingTimeSeconds)}
+              </span>
+            </div>
+          </section>
+
+          <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Text versions">
+              {VIEWS.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === key}
+                  onClick={() => setView(key)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                    view === key
+                      ? "bg-emerald-600 text-white"
+                      : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed">
+              {renderClickableText(displayedText)}
+            </p>
+            <p className="mt-2 text-xs text-neutral-400">
+              Tip: tap any word to see its meaning.
+            </p>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setText(displayedText)}
+                className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              >
+                Use this text
+              </button>
+              <CopyButton text={displayedText} label="Copy text" />
+            </div>
+          </section>
+
+          <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="text-lg font-bold">
+              Fixes explained{" "}
+              <span className="text-sm font-medium text-neutral-400">
+                ({result.issues.length})
+              </span>
+            </h2>
+            {result.issues.length === 0 ? (
+              <p className="mt-2 text-neutral-600">
+                No problems found. Your text looks good!
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {result.issues.map((issue, i) => (
+                  <li
+                    key={i}
+                    className="rounded-2xl border border-neutral-100 bg-neutral-50 p-3"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                        {issue.category}
+                      </span>
+                      <span className="text-red-700 line-through">
+                        {issue.original}
+                      </span>
+                      <span aria-hidden="true">→</span>
+                      <span className="font-semibold text-emerald-700">
+                        {issue.replacement}
+                      </span>
+                    </div>
+                    {issue.explanation && (
+                      <p className="mt-1.5 text-sm text-neutral-600">
+                        {issue.explanation}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      {dictWord && (
+        <DictionaryModal
+          word={dictWord}
+          context={displayedText}
+          onClose={() => setDictWord(null)}
+        />
+      )}
+    </div>
+  );
+}

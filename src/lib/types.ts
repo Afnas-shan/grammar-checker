@@ -1,0 +1,81 @@
+export interface WritingGoals {
+  audience: string;
+  formality: string;
+  domain: string;
+}
+
+export interface Issue {
+  original: string;
+  replacement: string;
+  category: string;
+  explanation: string;
+}
+
+export interface Scores {
+  overall: number;
+  correctness: number;
+  clarity: number;
+  engagement: number;
+  delivery: number;
+}
+
+export interface Rewrites {
+  formal: string;
+  friendly: string;
+  concise: string;
+}
+
+export interface CheckResult {
+  correctedText: string;
+  tone: string;
+  scores: Scores;
+  issues: Issue[];
+  rewrites: Rewrites;
+}
+
+export interface SavedCheck {
+  id: string;
+  createdAt: number;
+  text: string;
+  goals: WritingGoals;
+  result: CheckResult;
+}
+
+export interface EmailResult {
+  subject: string;
+  alternativeSubjects: string[];
+  body: string;
+}
+
+export interface SavedEmail {
+  id: string;
+  createdAt: number;
+  emailType: string;
+  tone: string;
+  to: string;
+  idea: string;
+  result: EmailResult;
+}
+
+export interface DefinitionResult {
+  word: string;
+  partOfSpeech: string;
+  definition: string;
+  synonyms: string[];
+  example: string;
+}
+
+export interface TextStats {
+  words: number;
+  sentences: number;
+  characters: number;
+  readingTimeSeconds: number;
+  readability: number | null;
+  readabilityLabel: string;
+}
+
+export interface AiSettings {
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+}

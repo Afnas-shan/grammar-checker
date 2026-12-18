@@ -1,0 +1,172 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import CheckTab from "@/components/CheckTab";
+import EmailTab from "@/components/EmailTab";
+import SavedTab from "@/components/SavedTab";
+import SettingsTab from "@/components/SettingsTab";
+import {
+  loadChecks,
+  loadEmails,
+  loadSettings,
+  saveChecks,
+  saveEmails,
+} from "@/lib/storage";
+import type { SavedCheck, SavedEmail } from "@/lib/types";
+
+type Tab = "check" | "email" | "saved" | "settings";
+
+const TABS: Array<[Tab, string]> = [
+  ["check", "Check"],
+  ["email", "Email"],
+  ["saved", "Saved"],
+  ["settings", "Settings"],
+];
+
+export default function Home() {
+  const [tab, setTab] = useState<Tab>("check");
+  const [checks, setChecks] = useState<SavedCheck[]>([]);
+  const [emails, setEmails] = useState<SavedEmail[]>([]);
+  const [hasKey, setHasKey] = useState(false);
+  const [restoreCheck, setRestoreCheck] = useState<{
+    check: SavedCheck;
+    nonce: number;
+  } | null>(null);
+  const [restoreEmail, setRestoreEmail] = useState<{
+    email: SavedEmail;
+    nonce: number;
+  } | null>(null);
+
+  useEffect(() => {
+    // Browser-only storage can only be read after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setChecks(loadChecks());
+    setEmails(loadEmails());
+    setHasKey(Boolean(loadSettings().apiKey));
+  }, []);
+
+  const handleSaveCheck = useCallback((check: SavedCheck) => {
+    setChecks((prev) => {
+      const next = [check, ...prev].slice(0, 50);
+      saveChecks(next);
+      return next;
+    });
+  }, []);
+
+  const handleSaveEmail = useCallback((email: SavedEmail) => {
+    setEmails((prev) => {
+      const next = [email, ...prev].slice(0, 50);
+      saveEmails(next);
+      return next;
+    });
+  }, []);
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
+      <header className="mb-4 flex items-center gap-3 px-1">
+        <div
+          aria-hidden="true"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-xl font-bold text-white"
+        >
+          G
+        </div>
+        <div>
+          <h1 className="text-xl font-bold leading-tight">Grammar Checker</h1>
+          <p className="text-sm text-neutral-500">
+            Fix your writing and write professional emails, in any language.
+            Free and open source — bring your own AI key.
+          </p>
+        </div>
+      </header>
+
+      <nav
+        className="mb-4 grid grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-sm"
+        aria-label="Main tabs"
+      >
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            aria-current={tab === key ? "page" : undefined}
+            className={`rounded-full px-2 py-2.5 text-sm font-semibold transition ${
+              tab === key
+                ? "bg-emerald-600 text-white"
+                : "text-neutral-600 hover:bg-neutral-100"
+            }`}
+          >
+            {label}
+            {key === "settings" && !hasKey ? (
+              <span
+                aria-label="API key needed"
+                className="ml-1 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle"
+              />
+            ) : null}
+          </button>
+        ))}
+      </nav>
+
+      <div className={tab === "check" ? "" : "hidden"}>
+        <CheckTab
+          key={restoreCheck ? `check-${restoreCheck.nonce}` : "check"}
+          onSave={handleSaveCheck}
+          restore={restoreCheck}
+          hasKey={hasKey}
+          onOpenSettings={() => setTab("settings")}
+        />
+      </div>
+      <div className={tab === "email" ? "" : "hidden"}>
+        <EmailTab
+          key={restoreEmail ? `email-${restoreEmail.nonce}` : "email"}
+          onSave={handleSaveEmail}
+          restore={restoreEmail}
+          hasKey={hasKey}
+          onOpenSettings={() => setTab("settings")}
+        />
+      </div>
+      <div className={tab === "saved" ? "" : "hidden"}>
+        <SavedTab
+          checks={checks}
+          emails={emails}
+          onRestoreCheck={(check) => {
+            setRestoreCheck({ check, nonce: Date.now() });
+            setTab("check");
+          }}
+          onRestoreEmail={(email) => {
+            setRestoreEmail({ email, nonce: Date.now() });
+            setTab("email");
+          }}
+          onDeleteCheck={(id) => {
+            setChecks((prev) => {
+              const next = prev.filter((c) => c.id !== id);
+              saveChecks(next);
+              return next;
+            });
+          }}
+          onDeleteEmail={(id) => {
+            setEmails((prev) => {
+              const next = prev.filter((e) => e.id !== id);
+              saveEmails(next);
+              return next;
+            });
+          }}
+          onClearAll={() => {
+            setChecks([]);
+            setEmails([]);
+            saveChecks([]);
+            saveEmails([]);
+          }}
+        />
+      </div>
+      <div className={tab === "settings" ? "" : "hidden"}>
+        <SettingsTab onSettingsChange={setHasKey} />
+      </div>
+
+      <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400">
+        Bring your own AI key: it is saved only in this browser and sent to
+        your AI provider through this site&apos;s server when you tap Check.
+        Saved items stay in this browser.
+      </footer>
+    </main>
+  );
+}
