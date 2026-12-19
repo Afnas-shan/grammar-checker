@@ -42,3 +42,43 @@ select {
 .dark input::placeholder {
   color: #737373;
 }
+
+/* Slim, subtle scrollbars everywhere (page, textareas, lists).
+   Still visible and draggable — just thinner and quieter.
+   Note: iOS Safari uses overlay scrollbars and may ignore some of this. */
+:root {
+  --scrollbar-thumb: rgb(20 32 26 / 0.22);
+  --scrollbar-thumb-hover: rgb(20 32 26 / 0.38);
+}
+
+.dark {
+  --scrollbar-thumb: rgb(231 237 233 / 0.22);
+  --scrollbar-thumb-hover: rgb(231 237 233 / 0.4);
+}
+
+* {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: var(--scrollbar-thumb) transparent; /* Firefox */
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
