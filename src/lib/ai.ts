@@ -123,9 +123,13 @@ function extractJson(raw: string): unknown {
   }
 }
 
+type ChatContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string; detail: "high" } };
+
 interface ChatMessage {
   role: "system" | "user";
-  content: string;
+  content: string | ChatContentPart[];
 }
 
 async function providerFetch(
@@ -274,6 +278,48 @@ export async function askForJson(
     );
   }
   return parsed as Record<string, unknown>;
+}
+
+/**
+ * Ask a vision-capable model to read an image and return plain text.
+ * Used only for Handwriting scan. The image is forwarded to the visitor's
+ * own provider and is never stored or logged here.
+ */
+export async function askVisionText(
+  config: AiConfig,
+  systemPrompt: string,
+  userPrompt: string,
+  imageDataUrl: string,
+): Promise<string> {
+  const messages: ChatMessage[] = [
+    { role: "system", content: systemPrompt },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: userPrompt },
+        {
+          type: "image_url",
+          image_url: { url: imageDataUrl, detail: "high" },
+        },
+      ],
+    },
+  ];
+  try {
+    return await callProvider(config, messages, false, 0);
+  } catch (err) {
+    if (
+      err instanceof AiError &&
+      /image|vision|multimodal|modalit|content.{0,30}(type|part)|unsupported.{0,30}content/i.test(
+        err.message,
+      )
+    ) {
+      throw new AiError(
+        "Your chosen model cannot read images. Pick a vision model in Settings, such as GPT-5.5 or GPT-4.1, then scan again. Printed / Screenshot scan stays free without a key.",
+        502,
+      );
+    }
+    throw err;
+  }
 }
 
 /** Test the visitor's key against the provider's /models endpoint. */

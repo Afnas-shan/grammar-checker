@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import CopyButton from "./CopyButton";
-import { newId } from "@/lib/api-client";
+import InfoNote from "./InfoNote";
+import { newId, postJson } from "@/lib/api-client";
 import {
   formatScanText,
   normalizeScanLanguage,
   SCAN_LANGUAGES,
   type ScanMode,
 } from "@/lib/scan";
-import { findLineBands } from "@/lib/handwriting";
 import {
   displayPointToFraction,
   moveSelection,
@@ -22,13 +22,16 @@ import { getTextStats } from "@/lib/stats";
 import type { SavedScan } from "@/lib/types";
 
 /**
- * Scan tab: fully standalone OCR.
+ * Scan tab.
  *
- * Text is read in the browser by the open-source Tesseract.js engine
- * (dynamically imported only when a scan runs). No AI API, no API key, no
- * cost and no limit per scan; the image never leaves the browser. Only the
- * OCR engine + language files download once from the Tesseract.js CDN on
- * first use, then the browser caches them.
+ * Printed / Screenshot mode is fully standalone: OCR runs in the browser
+ * with the open-source Tesseract.js engine. No AI API, no API key, no cost
+ * and no limit; the image never leaves the browser. Only the OCR engine +
+ * language files download once on first use, then the browser caches them.
+ *
+ * Handwriting mode uses the visitor's own AI key/model (LLM vision via
+ * /api/scan) because browser handwriting models read poorly. That uses a
+ * small amount of their AI limit; printed scans stay free.
  */
 
 const MAX_DIMENSION = 2560;
@@ -38,39 +41,7 @@ const SUPPORTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const LANGUAGE_STORAGE_KEY = "grammar-checker:scan-language";
 const SCAN_TYPE_STORAGE_KEY = "grammar-checker:scan-type";
 
-/**
- * Handwriting mode: Microsoft TrOCR (microsoft/trocr-small-handwritten,
- * MIT) running in the browser via Transformers.js. Both the library and
- * the model (~68 MB quantized, plus the ~22 MB ONNX runtime) download
- * ONLY when a handwriting scan is actually run, then the browser caches
- * them. Printed scans never download any of this.
- */
-const TRANSFORMERS_CDN =
-  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js";
-const TROCR_MODEL = "Xenova/trocr-small-handwritten";
-const TROCR_DOWNLOAD_BYTES = 68_500_000;
-
 type ScanType = "printed" | "handwriting";
-
-interface TrocrModule {
-  env: {
-    allowLocalModels: boolean;
-    useBrowserCache: boolean;
-    backends?: { onnx?: { wasm?: { numThreads?: number } } };
-  };
-  RawImage: { fromCanvas: (canvas: HTMLCanvasElement) => unknown };
-  pipeline: (
-    task: string,
-    model: string,
-    options: Record<string, unknown>,
-  ) => Promise<
-    (image: unknown) => Promise<
-      Array<{ generated_text?: string }> | { generated_text?: string }
-    >
-  >;
-}
-
-type TrocrPipeline = Awaited<ReturnType<TrocrModule["pipeline"]>>;
 
 type OcrWorker = Awaited<
   ReturnType<typeof import("tesseract.js").createWorker>
@@ -246,83 +217,6 @@ async function processImage(file: File): Promise<ProcessedImage> {
   return { image, ocrImage, thumbnail };
 }
 
-/**
- * Split a preprocessed (greyscale, dark-on-light) image into one canvas
- * per handwriting line, using a horizontal projection profile. Falls back
- * to the whole image as a single line when no clear lines are found.
- */
-async function segmentHandwritingLines(
-  ocrImage: string,
-): Promise<{ lines: HTMLCanvasElement[]; truncated: boolean }> {
-  const img = new Image();
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error("decode failed"));
-    img.src = ocrImage;
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("canvas unavailable");
-  ctx.drawImage(img, 0, 0);
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const rowInk = new Uint32Array(canvas.height);
-  for (let y = 0; y < canvas.height; y += 1) {
-    let ink = 0;
-    const rowStart = y * canvas.width * 4;
-    for (let x = 0; x < canvas.width; x += 1) {
-      if (data[rowStart + x * 4] < 180) ink += 1;
-    }
-    rowInk[y] = ink;
-  }
-  const bands = findLineBands(rowInk, {
-    maxGap: Math.max(4, Math.round(canvas.height * 0.008)),
-  });
-  if (bands.length <= 1) return { lines: [canvas], truncated: false };
-
-  const maxLines = 30;
-  const lines: HTMLCanvasElement[] = [];
-  for (const band of bands.slice(0, maxLines)) {
-    // Ink bounding box inside this band, so each line is cropped tight.
-    let minX = canvas.width;
-    let maxX = 0;
-    for (let y = band.top; y < band.bottom; y += 1) {
-      const rowStart = y * canvas.width * 4;
-      for (let x = 0; x < canvas.width; x += 1) {
-        if (data[rowStart + x * 4] < 180) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-        }
-      }
-    }
-    if (maxX <= minX) continue;
-    const padY = Math.round((band.bottom - band.top) * 0.35) + 4;
-    const padX = 12;
-    const sx = Math.max(0, minX - padX);
-    const sy = Math.max(0, band.top - padY);
-    const sw = Math.min(canvas.width - sx, maxX - minX + padX * 2);
-    const sh = Math.min(canvas.height - sy, band.bottom - band.top + padY * 2);
-    // TrOCR likes a reasonably tall line image; upscale short lines.
-    const scale = sh < 64 ? Math.min(3, 64 / sh) : 1;
-    const line = document.createElement("canvas");
-    line.width = Math.max(1, Math.round(sw * scale));
-    line.height = Math.max(1, Math.round(sh * scale));
-    const lineCtx = line.getContext("2d");
-    if (!lineCtx) continue;
-    lineCtx.fillStyle = "#ffffff";
-    lineCtx.fillRect(0, 0, line.width, line.height);
-    lineCtx.imageSmoothingEnabled = true;
-    lineCtx.imageSmoothingQuality = "high";
-    lineCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, line.width, line.height);
-    lines.push(line);
-  }
-  return {
-    lines: lines.length > 0 ? lines : [canvas],
-    truncated: bands.length > maxLines,
-  };
-}
-
 function progressLabel(status: string): string {
   if (status.includes("core")) return "Downloading the free OCR engine (first scan only)…";
   if (status.includes("language") || status.includes("traineddata"))
@@ -334,10 +228,14 @@ function progressLabel(status: string): string {
 
 export default function ScanTab({
   active,
+  hasKey,
+  onOpenSettings,
   onSendToCheck,
   onSendToRewrite,
 }: {
   active: boolean;
+  hasKey: boolean;
+  onOpenSettings: () => void;
   onSendToCheck: (text: string) => void;
   onSendToRewrite: (text: string) => void;
 }) {
@@ -356,7 +254,7 @@ export default function ScanTab({
   const [search, setSearch] = useState("");
   const [processing, setProcessing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState<{ label: string; pct: number } | null>(
+  const [progress, setProgress] = useState<{ label: string; pct: number | null } | null>(
     null,
   );
   const [dragOver, setDragOver] = useState(false);
@@ -378,13 +276,6 @@ export default function ScanTab({
   const progressHandlerRef = useRef<(status: string, pct: number) => void>(
     () => {},
   );
-  const trocrRef = useRef<{ module: TrocrModule; pipe: TrocrPipeline } | null>(
-    null,
-  );
-  const trocrLoadingRef = useRef<Promise<{
-    module: TrocrModule;
-    pipe: TrocrPipeline;
-  }> | null>(null);
   const dragRef = useRef<{
     mode: "new" | "move" | "nw" | "ne" | "sw" | "se";
     startX: number;
@@ -534,113 +425,33 @@ export default function ScanTab({
     [getWorker, persistScans],
   );
 
-  const getTrocr = useCallback(
-    async (
-      onDownloadProgress: (pct: number) => void,
-    ): Promise<{ module: TrocrModule; pipe: TrocrPipeline }> => {
-      if (trocrRef.current) return trocrRef.current;
-      if (trocrLoadingRef.current) return trocrLoadingRef.current;
-      const loading = (async () => {
-        // Loaded from the pinned CDN only now — never on page load and
-        // never for printed scans — so it costs no bundle or install size.
-        const mod = (await import(
-          /* webpackIgnore: true */ TRANSFORMERS_CDN
-        )) as TrocrModule;
-        mod.env.allowLocalModels = false;
-        mod.env.useBrowserCache = true;
-        try {
-          const wasm = mod.env.backends?.onnx?.wasm;
-          if (wasm) {
-            wasm.numThreads =
-              typeof crossOriginIsolated !== "undefined" && crossOriginIsolated
-                ? Math.min(4, navigator.hardwareConcurrency || 1)
-                : 1;
-          }
-        } catch {
-          /* keep defaults */
-        }
-        const loadedByFile = new Map<string, number>();
-        const pipe = await mod.pipeline("image-to-text", TROCR_MODEL, {
-          dtype: "q8",
-          progress_callback: (event: {
-            status?: string;
-            file?: string;
-            loaded?: number;
-          }) => {
-            if (event.file && typeof event.loaded === "number") {
-              loadedByFile.set(event.file, event.loaded);
-              const total = [...loadedByFile.values()].reduce(
-                (sum, value) => sum + value,
-                0,
-              );
-              onDownloadProgress(
-                Math.min(99, Math.round((total / TROCR_DOWNLOAD_BYTES) * 100)),
-              );
-            }
-          },
-        });
-        const ready = { module: mod, pipe };
-        trocrRef.current = ready;
-        return ready;
-      })();
-      trocrLoadingRef.current = loading;
-      try {
-        return await loading;
-      } catch (err) {
-        trocrLoadingRef.current = null;
-        throw err;
-      }
-    },
-    [],
-  );
-
   const runHandwritingScan = useCallback(
     async (imageToScan: string, thumb: string) => {
+      if (!hasKey) {
+        setError(
+          "Handwriting needs your AI key. Open Settings and add your key, or use Printed / Screenshot mode — that one is free without a key.",
+        );
+        return;
+      }
       const requestId = ++requestRef.current;
       setLoading(true);
       setError("");
       setNotice("");
       setConfidence(null);
-      setProgress({
-        label: trocrRef.current
-          ? "Starting handwriting reader…"
-          : "Downloading handwriting model (first time only, about 90 MB)…",
-        pct: 0,
-      });
+      setProgress({ label: "Reading handwriting with your AI model…", pct: null });
       try {
-        const { module: mod, pipe } = await getTrocr((pct) => {
-          if (requestRef.current === requestId) {
-            setProgress({
-              label:
-                "Downloading handwriting model (first time only, about 90 MB)…",
-              pct,
-            });
-          }
-        });
+        const data = await postJson<{ text: string; noText: boolean }>(
+          "/api/scan",
+          { image: imageToScan },
+        );
         if (requestRef.current !== requestId) return;
-        const { lines, truncated } = await segmentHandwritingLines(imageToScan);
-        if (requestRef.current !== requestId) return;
-        const texts: string[] = [];
-        for (let i = 0; i < lines.length; i += 1) {
-          if (requestRef.current !== requestId) return;
-          setProgress({
-            label: `Reading handwriting — line ${i + 1} of ${lines.length}…`,
-            pct: Math.round((i / lines.length) * 100),
-          });
-          const output = await pipe(mod.RawImage.fromCanvas(lines[i]));
-          const lineText = (
-            Array.isArray(output) ? output[0]?.generated_text : output?.generated_text
-          )?.trim();
-          if (lineText) texts.push(lineText);
-        }
-        if (requestRef.current !== requestId) return;
-        const text = formatScanText(texts.join("\n"), "exact");
-        if (!text.trim()) {
+        const text = formatScanText(data.text ?? "", "exact");
+        if (data.noText || !text.trim()) {
           setRawText("");
           setResultText("");
           setCurrentScanId(null);
           setNotice(
-            "No handwriting could be read. Try one clear English line, big in the photo, with good light.",
+            "No handwriting could be read. Try a clearer, closer photo with good light.",
           );
           return;
         }
@@ -656,9 +467,7 @@ export default function ScanTab({
         };
         setCurrentScanId(scan.id);
         const saved = persistScans([scan, ...scansRef.current]);
-        if (truncated) {
-          setNotice("Only the first 30 lines were read. Scan the rest in a second photo.");
-        } else if (!saved.some((s) => s.id === scan.id)) {
+        if (!saved.some((s) => s.id === scan.id)) {
           setNotice(
             "Text copied below, but browser storage is full so this scan could not be saved in All Scans.",
           );
@@ -667,10 +476,12 @@ export default function ScanTab({
             "Saved in All Scans without the photo because browser storage is nearly full. The text is saved.",
           );
         }
-      } catch {
+      } catch (err) {
         if (requestRef.current !== requestId) return;
         setError(
-          "Handwriting scanning failed. The first handwriting scan downloads the model, so check your internet connection and try again — or use Printed / Screenshot mode.",
+          err instanceof Error
+            ? err.message
+            : "Handwriting scanning failed. Please try again.",
         );
       } finally {
         if (requestRef.current === requestId) {
@@ -679,7 +490,7 @@ export default function ScanTab({
         }
       }
     },
-    [getTrocr, persistScans],
+    [hasKey, persistScans],
   );
 
   function cancelScan() {
@@ -724,7 +535,7 @@ export default function ScanTab({
         setThumbnail(processed.thumbnail);
         setProcessing(false);
         if (scanType === "handwriting") {
-          await runHandwritingScan(processed.ocrImage, processed.thumbnail);
+          await runHandwritingScan(processed.image, processed.thumbnail);
         } else {
           await runScan(processed.ocrImage, processed.thumbnail, mode, language);
         }
@@ -821,9 +632,9 @@ export default function ScanTab({
     } catch {
       /* ignore */
     }
-    // Do not auto-scan on switching: handwriting's first scan downloads a
-    // large model, so it should only start when the user taps Scan or
-    // chooses an image while in that mode.
+    // Do not auto-scan on switching: handwriting uses the visitor's AI
+    // limit, so it should only start when the user taps Scan or chooses
+    // an image while in that mode.
     if (ocrImage && !busy) {
       setNotice(
         next === "handwriting"
@@ -1002,10 +813,11 @@ export default function ScanTab({
     } catch {
       cropThumbnail = "";
     }
-    const cropOcrImage = makeOcrImage(canvas, sw, sh);
     if (scanType === "handwriting") {
-      await runHandwritingScan(cropOcrImage, cropThumbnail);
+      const cropImage = drawToDataUrl(canvas, sw, sh, 2048, 0.9);
+      await runHandwritingScan(cropImage, cropThumbnail);
     } else {
+      const cropOcrImage = makeOcrImage(canvas, sw, sh);
       await runScan(cropOcrImage, cropThumbnail, mode, language);
     }
   }
@@ -1091,19 +903,18 @@ export default function ScanTab({
           dragOver ? "outline-2 outline-dashed outline-emerald-500" : ""
         }`}
       >
-        <h2 className="text-lg font-bold">📷 Scan — copy text from any image</h2>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          Take a photo or choose a screenshot, paper or book. The text is read
-          right here in your browser —{" "}
+        <h2 className="text-base font-bold">📷 Scan</h2>
+        <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">
+          Copy text from a photo or screenshot.{" "}
           <strong className="text-emerald-700 dark:text-emerald-400">
-            free, no AI key and no limit
-          </strong>
-          . Keep the text big, straight and well lit.
+            Printed is free
+          </strong>{" "}
+          in your browser; handwriting uses your AI key.
         </p>
-        <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
-          First scan downloads the free OCR engine once, then it is cached in
-          your browser.
-        </p>
+        <InfoNote label="About the first printed scan" active={active} className="mt-2">
+          First printed scan downloads the free OCR engine once (a few MB),
+          then your browser caches it. Keep text big, straight and well lit.
+        </InfoNote>
 
         <div
           className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-neutral-100 dark:bg-neutral-800 p-1"
@@ -1135,13 +946,32 @@ export default function ScanTab({
         </div>
 
         {scanType === "handwriting" ? (
-          <p className="mt-3 rounded-xl bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-800 dark:text-amber-200">
-            ✍️ English handwriting only, read line by line with
-            Microsoft&apos;s TrOCR model in your browser — still free, no AI
-            key or limit. <strong>First handwriting scan downloads about
-            90 MB</strong> (Wi-Fi is best), then it is cached. Clear, big
-            writing works best.
-          </p>
+          <>
+            <InfoNote
+              label="About handwriting scan"
+              tone="amber"
+              active={active}
+            >
+              ✍️ Handwriting is read by your AI model, so it uses a small
+              amount of your AI limit. Printed scan stays free. Clear, big
+              writing works best.
+            </InfoNote>
+            {!hasKey && (
+              <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-800 dark:text-amber-200">
+                <p>
+                  Add your AI key to use Handwriting. Printed scan is free
+                  without a key.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="mt-2 rounded-full bg-emerald-600 px-4 py-2 font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  Open Settings
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <>
         <label className="mt-4 block">
@@ -1246,15 +1076,14 @@ export default function ScanTab({
           </button>
         </div>
         <p className="mt-2 text-center text-xs text-neutral-400 dark:text-neutral-500">
-          Or drag an image here, or paste a copied screenshot on this tab.
+          Or drag / paste an image here.
         </p>
 
         {preview && (
           <div className="mt-4">
             {ocrImage && (
               <p className="mb-2 text-center text-sm font-medium text-neutral-600 dark:text-neutral-300">
-                ✂️ Drag on the image to select only the part you want — no
-                need to copy the whole page.
+✂️ Drag on the image to select only the part you want.
               </p>
             )}
             <div
@@ -1348,10 +1177,10 @@ export default function ScanTab({
               {processing
                 ? "Preparing image…"
                 : `${progress?.label ?? "Reading all the text…"}${
-                    progress ? ` ${progress.pct}%` : ""
+                    progress?.pct != null ? ` ${progress.pct}%` : ""
                   }`}
             </p>
-            {loading && progress && (
+            {loading && progress?.pct != null && (
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
                 <div
                   className="h-full rounded-full bg-emerald-600 transition-all"
@@ -1396,7 +1225,7 @@ export default function ScanTab({
                 type="button"
                 onClick={() =>
                   void (scanType === "handwriting"
-                    ? runHandwritingScan(ocrImage, thumbnail)
+                    ? runHandwritingScan(image || ocrImage, thumbnail)
                     : runScan(ocrImage, thumbnail, mode, language))
                 }
                 className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"
@@ -1419,10 +1248,10 @@ export default function ScanTab({
           </div>
         )}
         {restoredOnly && (
-          <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+          <InfoNote label="About this saved scan" active={active}>
             This is a saved scan. Only a small photo is kept in this browser,
             so choose the image again if you want to re-scan it.
-          </p>
+          </InfoNote>
         )}
         {notice && (
           <p className="mt-3 rounded-xl bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-800 dark:text-amber-200">
@@ -1435,13 +1264,11 @@ export default function ScanTab({
           </p>
         )}
 
-        <p className="mt-4 text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
-          🔒 Privacy: your image never leaves this browser for scanning — no
-          AI provider sees it and it uses none of your AI limit. Only the
-          free OCR engine and language files download once (the larger
-          handwriting model only if you use Handwriting mode). Scans are
-          saved only in this browser.
-        </p>
+        <InfoNote label="Privacy" active={active} className="mt-4">
+          🔒 Privacy: printed scans never leave this browser. Handwriting
+          images go to your AI provider through this site&apos;s server and
+          are not stored. Scans are saved only in this browser.
+        </InfoNote>
       </section>
 
       {resultText && (
@@ -1465,8 +1292,7 @@ export default function ScanTab({
             />
           </label>
           <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
-            Free OCR can make small mistakes — quickly check names and numbers
-            before you use the text.
+            Scanning can make small mistakes — check names and numbers.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={resultText} label="Copy text" />

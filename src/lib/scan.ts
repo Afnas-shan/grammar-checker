@@ -1,9 +1,11 @@
 /**
  * Pure helpers for the Scan tab (image -> text).
  *
- * Scanning is fully standalone: OCR runs in the visitor's browser with the
- * open-source Tesseract.js engine. No AI API, no API key, no per-scan cost
- * or limit, and the image never leaves the browser.
+ * Printed scanning is fully standalone: OCR runs in the visitor's browser
+ * with the open-source Tesseract.js engine. No AI API, no API key, no
+ * per-scan cost or limit, and the image never leaves the browser.
+ * Handwriting mode instead uses the visitor's own AI key/model (LLM
+ * vision) via /api/scan.
  * Kept free of browser APIs so these helpers are easy to unit-test.
  */
 

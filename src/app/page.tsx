@@ -139,24 +139,19 @@ export default function Home() {
   const settingsOpen = tab === "settings";
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
-      <header className="mb-4 flex items-start gap-3 px-1">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/logo.svg"
-          alt=""
-          width={44}
-          height={44}
-          className="h-11 w-11 shrink-0 rounded-2xl object-cover shadow-sm"
-        />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold leading-tight">Bayanly</h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Fix your writing, rewrite and translate, write professional emails, estimate AI text, and copy text from any photo or screenshot — in any language.
-            Free and open source — bring your own AI key.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-start gap-2">
+    <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-3 sm:px-4 sm:pt-5">
+      <header className="mb-3 px-1">
+        <div className="flex items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.svg"
+            alt=""
+            width={36}
+            height={36}
+            className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
+          />
+          <h1 className="text-lg font-bold leading-tight">Bayanly</h1>
+          <div className="flex-1" />
           <ThemeToggle />
           <button
             type="button"
@@ -164,7 +159,7 @@ export default function Home() {
             aria-label={settingsOpen ? "Close settings" : "Open settings"}
             aria-pressed={settingsOpen}
             title={settingsOpen ? "Close settings" : "Settings"}
-            className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition ${
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm transition ${
               settingsOpen
                 ? "bg-emerald-600 text-white"
                 : "bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
@@ -190,6 +185,9 @@ export default function Home() {
             )}
           </button>
         </div>
+        <p className="mt-1.5 text-[13px] leading-snug text-neutral-500 dark:text-neutral-400">
+          Free, open-source writing assistant — bring your own AI key.
+        </p>
       </header>
 
       {/* Compact one-row tab bar: 6 equal tabs fit an iPhone-width screen.
@@ -269,6 +267,8 @@ export default function Home() {
       <div className={tab === "scan" ? "" : "hidden"}>
         <ScanTab
           active={tab === "scan"}
+          hasKey={hasKey}
+          onOpenSettings={openSettings}
           onSendToCheck={(text) => {
             setRestoreCheck(null);
             setIncomingCheck({ text: text.slice(0, 8000), nonce: Date.now() });
@@ -355,8 +355,8 @@ export default function Home() {
       <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
         Bring your own AI key for the AI features: it is saved only in this
         browser and sent to your AI provider through this site&apos;s server
-        when you use one. Scan is free and standalone — it reads text in
-        your browser and uses no AI key or limit. Saved items stay in this
+        when you use one. Printed scan is free and standalone in your
+        browser; handwriting scan uses your key. Saved items stay in this
         browser.
       </footer>
     </main>

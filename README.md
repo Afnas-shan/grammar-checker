@@ -38,7 +38,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
 - ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
 - ✍️ **Rewrite & Translate** — tap Improve, Rephrase, Shorten, Expand, Friendly, Formal or Professional, or translate between 20 languages, then Insert the result back or copy it.
-- 📷 **Scan** — copy text from any photo, screenshot, paper, book or handwriting, then copy, download, share, or send it to Check/Rewrite. Scan is fully standalone and free: it runs in your browser and uses no AI key or limit.
+- 📷 **Scan** — copy text from any photo, screenshot, paper, book or handwriting, then copy, download, share, or send it to Check/Rewrite. Printed scan is standalone and free in your browser (no AI key or limit); handwriting scan uses your own AI key/model.
 - 🤖 **AI or Human? estimate** — paste a text and get a percentage estimate with the signs explained in simple words. It is only an estimate, never proof (see below).
 - 🛠️ **Yours to change** — MIT licensed. Fork it, deploy it, make it your own.
 
@@ -74,16 +74,16 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Paragraph-by-paragraph percentages for longer texts
 - ⚠️ **Honest warning:** this is only an **estimate**, not proof. AI detectors are often wrong — human writing can look like AI, and AI writing can look human. Never use the result alone to accuse or punish anyone at school or work. Longer text (100+ words) gives a better estimate than short text.
 
-**Scan tab (copy text from an image) — free, no AI key needed**
+**Scan tab (copy text from an image)**
 - Tap **Camera**, **Gallery** or **Paste**, or drag/paste a screenshot onto the tab — scanning starts automatically, with a progress bar and a Cancel button
-- Fully standalone OCR: text is read **in your browser**. It uses **no AI API, no API key, no cost and no limit** — scan as much as you like, even without adding a key
-- **Printed / Screenshot mode** (default) uses the open-source [Tesseract.js](https://github.com/naptha/tesseract.js) engine. Languages: English + Arabic (default), English, Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French. Pick the language that matches your image; changing it re-scans the current image. The first printed scan downloads the engine and language files once (a few MB) from the Tesseract.js CDN; your browser caches them
-- **Handwriting mode** uses Microsoft's [TrOCR](https://github.com/microsoft/unilm/tree/master/trocr) model (`microsoft/trocr-small-handwritten`, MIT) running in your browser via [Transformers.js](https://github.com/huggingface/transformers.js). English handwriting only, read line by line (the app splits multi-line photos into lines automatically). It downloads **only when you run a handwriting scan** — about 90 MB the first time (Wi-Fi is best) — then your browser caches it. Printed scans never download it
+- **Printed / Screenshot mode** is fully standalone: text is read **in your browser** with **no AI API, no API key, no cost and no limit** — scan as much as you like, even without adding a key
+- It uses the open-source [Tesseract.js](https://github.com/naptha/tesseract.js) engine. Languages: English + Arabic (default), English, Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French. Pick the language that matches your image; changing it re-scans the current image. The first printed scan downloads the engine and language files once (a few MB) from the Tesseract.js CDN; your browser caches them
+- **Handwriting mode** uses your own AI key and a vision-capable model (LLM vision, e.g. GPT-5.5 or GPT-4.1) to transcribe handwriting in any language/script, preserving lines and lists. It uses a small amount of your AI limit per scan; printed scans stay free. No big model download
 - **Exact copy** keeps the lines as shown; **Clean text** joins wrapped lines into full sentences (both are done locally, switching is instant)
-- **Select part:** drag a box on the image to copy only that part (drag the corners to adjust, drag inside to move), then tap **Scan selected part** — no need to extract the whole page. Works in both modes; for handwriting it is ideal for one line
+- **Select part:** drag a box on the image to copy only that part (drag the corners to adjust, drag inside to move), then tap **Scan selected part** — no need to extract the whole page. Works in both modes
 - Edit the result, then **Copy**, **Download .txt**, **Share**, or **Send to Check / Rewrite**. **Clear** removes the current image and text (All Scans history is kept)
 - **All Scans** history (photo thumbnail, text and date) with search, restore, delete and clear-all — saved only in your browser (newest 30)
-- Privacy: your image **never leaves your browser** for scanning. Small mistakes are possible in both modes — check names and numbers before using the text
+- Privacy: printed-scan images **never leave your browser**; handwriting images are sent to your AI provider through this site's server and are not stored. Long info notes shrink to a small ⓘ button after a few seconds — tap it to read again. Small mistakes are possible in both modes — check names and numbers before using the text
 
 **Settings (gear icon ⚙ at the top, next to the theme button — tap to open, tap again to close)**
 - Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
@@ -219,6 +219,7 @@ grammar-checker/
 │   │       ├── detect/route.ts # AI-or-human estimate
 │   │       ├── rewrite/route.ts # AI rewrite styles
 │   │       ├── translate/route.ts # AI translation
+│   │   │       ├── scan/route.ts       # Handwriting scan (LLM vision, BYOK)
 │       ├── models/route.ts   # List models for visitor's key
 │   │       └── test/route.ts   # Test visitor's API key
 │   ├── components/
@@ -233,6 +234,7 @@ grammar-checker/
 │   │   ├── ScoreBars.tsx       # Score display
 │   │   ├── DictionaryModal.tsx # Tap-a-word dictionary
 │   │   ├── CopyButton.tsx      # Copy to clipboard button
+│   │   ├── InfoNote.tsx        # Info note that shrinks to an ⓘ button
 │   │   └── ThemeToggle.tsx     # Light / Dark / System theme button
 │   └── lib/
 │       ├── ai.ts               # Server-side AI calls (visitor's key, never stored)
@@ -240,7 +242,6 @@ grammar-checker/
 │       ├── api-client.ts       # Browser → API helper
 │       ├── stats.ts            # Word count, readability, reading time
 │       ├── scan.ts             # Scan languages + Exact/Clean text formatting
-│       ├── handwriting.ts      # Handwriting line-splitting logic
 │       ├── storage.ts          # localStorage: history + settings
 │       └── types.ts            # TypeScript types
 ├── .env.example                # Optional settings only (no secrets)
@@ -256,7 +257,7 @@ grammar-checker/
 - The browser sends the text plus those settings (in headers) to this app's API routes.
 - The server checks the rate limit and input length, forwards the request to the AI provider, and returns the answer. Keys are never stored or logged on the server.
 - The AI must answer with JSON. The server checks the answer and cleans it before sending it back.
-- Scan does not use the AI API at all: OCR runs in the visitor's browser (Tesseract.js for printed text, dynamically loaded only when Scan is used; Microsoft TrOCR via Transformers.js for handwriting, loaded from CDN only when a handwriting scan runs). Engine/model files download once and are cached by the browser. The image is never uploaded; only a small thumbnail is kept, in the visitor's browser.
+- Printed scan does not use the AI API at all: OCR runs in the visitor's browser (Tesseract.js, dynamically loaded only when Scan is used; engine/language files download once and are cached). The image is never uploaded. Handwriting scan sends the image to the visitor's own AI provider through `/api/scan` (their key/model, small limit use) and stores nothing server-side; only a small thumbnail is kept, in the visitor's browser.
 - History is saved only in the visitor's browser.
 
 ## Scripts
