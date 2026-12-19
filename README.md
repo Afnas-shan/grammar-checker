@@ -78,7 +78,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Tap **Camera**, **Gallery** or **Paste**, or drag/paste a screenshot onto the tab — scanning starts automatically, with a progress bar and a Cancel button
 - **Printed / Screenshot mode** is fully standalone: text is read **in your browser** with **no AI API, no API key, no cost and no limit** — scan as much as you like, even without adding a key
 - It uses the open-source [Tesseract.js](https://github.com/naptha/tesseract.js) engine. Languages: English + Arabic (default), English, Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French. Pick the language that matches your image; changing it re-scans the current image. The first printed scan downloads the engine and language files once (a few MB) from the Tesseract.js CDN; your browser caches them
-- **Handwriting mode** uses your own AI key and a vision-capable model (LLM vision, e.g. GPT-5.5 or GPT-4.1) to transcribe handwriting in any language/script, preserving lines and lists. It uses a small amount of your AI limit per scan; printed scans stay free. No big model download
+- **Handwriting mode** uses your own AI key and a vision-capable model (LLM vision, e.g. free Gemini 3.8 Flash, GPT-5.5, GPT-4.1, or Groq Qwen 3.8 27B) to transcribe handwriting in any language/script, preserving lines and lists. It uses a small amount of your AI limit per scan; printed scans stay free. No big model download
 - **Exact copy** keeps the lines as shown; **Clean text** joins wrapped lines into full sentences (both are done locally, switching is instant)
 - **Select part:** drag a box on the image to copy only that part (drag the corners to adjust, drag inside to move), then tap **Scan selected part** — no need to extract the whole page. Works in both modes
 - Edit the result, then **Copy**, **Download .txt**, **Share**, or **Send to Check / Rewrite**. **Clear** removes the current image and text (All Scans history is kept)
@@ -86,8 +86,8 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Privacy: printed-scan images **never leave your browser**; handwriting images are sent to your AI provider through this site's server and are not stored. Long info notes shrink to a small ⓘ button after a few seconds — tap it to read again. Small mistakes are possible in both modes — check names and numbers before using the text
 
 **Settings (gear icon ⚙ at the top, next to the theme button — tap to open, tap again to close)**
-- Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
-- Tap **Load models** to see a short list of recommended models your key can use (GPT-6, GPT-5.6, GPT-5.5, GPT-4.1, o3, o4-mini — dated snapshot ids like `o3-2025-04-16` count too; models your account cannot use are greyed out as “Not available on your account”) and tap one to choose it; if none are available, a few free models are shown instead (marked **FREE**); typing a model name manually is still possible
+- Add your own API key and choose a provider preset: **OpenAI** (paid, best quality), **Gemini (free)**, **Groq (free)**, **OpenRouter (free models)**, or **Custom** (any OpenAI-compatible provider). Tapping a preset fills in its base URL and a recommended default model; each provider needs its own key, and a “Get a free key” link is shown for the free providers
+- Tap **Load models** to see a short list of recommended models for that provider (OpenAI: GPT-6, GPT-5.6, GPT-5.5, GPT-4.1, o3, o4-mini; Gemini: 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite; Groq: GPT-OSS 120B/20B and Qwen 3.8 27B for handwriting; OpenRouter: Free Models Router plus the GPT list — dated snapshot ids like `o3-2025-04-16` count too; models your account cannot use are greyed out as “Not available on your account”, free models are marked **FREE**) and tap one to choose it; typing a model name manually is still possible
 - Save, clear, and test your connection
 
 **Saved tab**
@@ -99,7 +99,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 - The **owner** of the website puts **no key** in the code, in GitHub, or in hosting settings. There is no owner key to steal.
 - Each **visitor** pastes their own key in Settings. The key is saved **only in that visitor's browser** (localStorage), on their own device.
-- When a visitor taps Check, their browser sends the key to this app's server, and the server forwards it to the AI provider (OpenAI/OpenRouter) to do the check. This app's code **does not store or log keys** — it only passes them through for that one request.
+- When a visitor taps Check, their browser sends the key to this app's server, and the server forwards it to the AI provider (OpenAI, Gemini, Groq, OpenRouter, or a custom provider) to do the check. This app's code **does not store or log keys** — it only passes them through for that one request.
 - Each person pays only for their own use. A small model like `gpt-4o-mini` costs very little.
 - **Safety note for visitors:** because the key passes through the website's server, only enter your key on websites you trust — best is your own deployment. A dishonest site owner could change the code to steal keys. This open-source code does not, and you can read it to check.
 - Set a **spending limit** in your provider dashboard so you can never be charged more than you choose.
@@ -182,10 +182,21 @@ Pick one provider. Any OpenAI-compatible provider works.
 3. Go to **API keys** → **Create new secret key**. Copy it.
 4. In the app's Settings: provider **OpenAI**, paste the key, model `gpt-4o-mini`.
 
-**OpenRouter** (many models, one key)
+**Gemini** (free — best free choice, reads handwriting)
+1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in with a Google account. No card needed for the free tier.
+2. Create an API key and copy it.
+3. In the app's Settings: tap **Gemini (free)**, paste the key (the base URL and `gemini-3.8-flash` model are filled in for you), tap **Save**, then **Test connection**.
+4. Privacy note: on Gemini's free tier, Google may use what you send to improve its products — avoid private documents.
+
+**Groq** (free — very fast for grammar)
+1. Go to [console.groq.com/keys](https://console.groq.com/keys) and sign in. No card needed for the free tier (daily limits apply).
+2. Create an API key and copy it.
+3. In the app's Settings: tap **Groq (free)**, paste the key (base URL and `openai/gpt-oss-120b` are filled in), tap **Save**, then **Test connection**. For handwriting, load the model list and pick **Qwen 3.8 27B** (vision).
+
+**OpenRouter** (many models, one key, free models available)
 1. Go to [openrouter.ai](https://openrouter.ai) and sign in.
-2. Add credit, set a limit, then create a key under **Keys**.
-3. In the app's Settings: provider **OpenRouter**, paste the key, model `openai/gpt-4o-mini`.
+2. Create a key under **Keys** (no card needed for free models, about 50 free requests a day; adding credit raises limits).
+3. In the app's Settings: tap **OpenRouter**, paste the key, model `openrouter/free` (Free Models Router) or pick a model ending in `:free`.
 
 ## Deploy free on Vercel (put it online)
 
@@ -239,6 +250,7 @@ grammar-checker/
 │   └── lib/
 │       ├── ai.ts               # Server-side AI calls (visitor's key, never stored)
 │       ├── protection.ts       # Per-IP rate limiting
+│       ├── providers.ts        # Provider presets (OpenAI/Gemini/Groq/OpenRouter/Custom) + model lists
 │       ├── api-client.ts       # Browser → API helper
 │       ├── stats.ts            # Word count, readability, reading time
 │       ├── scan.ts             # Scan languages + Exact/Clean text formatting

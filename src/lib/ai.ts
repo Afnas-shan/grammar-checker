@@ -200,12 +200,15 @@ async function callProvider(
   useJsonMode: boolean,
   temperature = 0.3,
 ): Promise<string> {
+  const isGemini = config.baseUrl.includes("generativelanguage.googleapis.com");
   const response = await providerFetch(config, "/chat/completions", {
     method: "POST",
     body: JSON.stringify({
       model: config.model,
       messages,
-      temperature,
+      // Newer Gemini models ignore/warn on temperature; Groq accepts it
+      // (converting 0), OpenAI/OpenRouter accept it as-is.
+      ...(isGemini ? {} : { temperature }),
       ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
   });
@@ -221,7 +224,7 @@ async function callProvider(
       } catch {
         /* ignore */
       }
-      if (/response_format|json/i.test(detail)) {
+      if (/response_format|json(_object| mode)?|structured/i.test(detail)) {
         throw new AiError("__RETRY_WITHOUT_JSON_MODE__", 400);
       }
     }
@@ -314,7 +317,7 @@ export async function askVisionText(
       )
     ) {
       throw new AiError(
-        "Your chosen model cannot read images. Pick a vision model in Settings, such as GPT-5.5 or GPT-4.1, then scan again. Printed / Screenshot scan stays free without a key.",
+        "Your chosen model cannot read images. Pick a vision model in Settings, such as Gemini 3.8 Flash (free), GPT-5.5, or Groq Qwen 3.8 27B, then scan again. Printed / Screenshot scan stays free without a key.",
         502,
       );
     }
@@ -336,7 +339,11 @@ export async function testConnection(
       data?: Array<{ id?: string }>;
     };
     if (Array.isArray(data.data) && data.data.length > 0) {
-      const found = data.data.some((m) => m.id === config.model);
+      const found = data.data.some(
+        (m) =>
+          typeof m.id === "string" &&
+          m.id.replace(/^models\//, "") === config.model,
+      );
       modelNote = found
         ? ` Model "${config.model}" is available.`
         : ` Note: model "${config.model}" was not in the provider's model list — check the model name if checks fail.`;
@@ -395,7 +402,12 @@ export async function listModels(
   for (const entry of rawList.slice(0, 1000)) {
     if (typeof entry !== "object" || entry === null) continue;
     const m = entry as Record<string, unknown>;
-    const id = typeof m.id === "string" ? m.id.trim().slice(0, 200) : "";
+    // Gemini's OpenAI-compatible list prefixes ids with "models/"; the
+    // chat endpoint expects the bare name, so strip the prefix.
+    const id =
+      typeof m.id === "string"
+        ? m.id.trim().replace(/^models\//, "").slice(0, 200)
+        : "";
     if (!id || seen.has(id) || /\s/.test(id)) continue;
     seen.add(id);
     const pricing =
@@ -415,9 +427,13 @@ export async function listModels(
     models.push({
       id,
       name:
-        typeof m.name === "string" && m.name.trim()
-          ? m.name.trim().slice(0, 200)
-          : id,
+        typeof m.displayName === "string" && m.displayName.trim()
+          ? m.displayName.trim().slice(0, 200)
+          : typeof m.name === "string" &&
+              m.name.trim() &&
+              !m.name.startsWith("models/")
+            ? m.name.trim().slice(0, 200)
+            : id,
       free,
       contextLength,
     });

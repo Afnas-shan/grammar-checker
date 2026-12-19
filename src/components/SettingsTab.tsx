@@ -8,82 +8,19 @@ import {
   loadSettings,
   saveSettings,
 } from "@/lib/storage";
+import {
+  PRESETS,
+  curatedRank,
+  matchesCurated,
+  presetFor,
+  type PresetId,
+} from "@/lib/providers";
 import type { AiSettings, ModelInfo } from "@/lib/types";
-
-const PRESETS = [
-  {
-    id: "openai",
-    label: "OpenAI",
-    baseUrl: "https://api.openai.com/v1",
-    model: "gpt-4o-mini",
-    keyHint: "Key starts with sk-… Get one at platform.openai.com → API keys.",
-  },
-  {
-    id: "openrouter",
-    label: "OpenRouter",
-    baseUrl: "https://openrouter.ai/api/v1",
-    model: "openai/gpt-4o-mini",
-    keyHint: "Key starts with sk-or-… Get one at openrouter.ai → Keys.",
-  },
-  {
-    id: "custom",
-    label: "Custom (other provider)",
-    baseUrl: "",
-    model: "",
-    keyHint: "Any OpenAI-compatible provider. Use its https base URL.",
-  },
-] as const;
-
-type PresetId = (typeof PRESETS)[number]["id"];
-
-/**
- * Short, curated model list — only these are shown in the picker, in this
- * order, so the list stays simple. Providers return hundreds of models
- * (realtime, transcribe, embeddings…); everything else is hidden.
- * "Type manually" still allows any other model.
- */
-const CURATED_MODELS = [
-  { label: "GPT-6", id: "gpt-6" },
-  { label: "GPT-5.6", id: "gpt-5.6" },
-  { label: "GPT-5.5", id: "gpt-5.5" },
-  { label: "GPT-4.1", id: "gpt-4.1" },
-  { label: "o3", id: "o3" },
-  { label: "o4-mini", id: "o4-mini" },
-] as const;
-
-/**
- * Does a provider model id match a curated id?
- * Accepts the exact alias, a prefixed id (openai/gpt-5.5), a :free variant,
- * and dated/version snapshots (o3-2025-04-16, gpt-6-preview, ...).
- * Rejects different models that merely start the same way
- * (gpt-5.5-chat, gpt-4.1-mini, o3-mini, o4-mini-deep-research, ...).
- */
-function matchesCurated(providerId: string, curatedId: string): boolean {
-  const bare = providerId
-    .toLowerCase()
-    .replace(/:free$/, "")
-    .split("/")
-    .pop() as string;
-  if (bare === curatedId) return true;
-  const escaped = curatedId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(
-    `^${escaped}-(\\d{4}-\\d{2}-\\d{2}|\\d{4}|preview|latest)(-|$)`,
-  ).test(bare);
-}
-
-/** Prefer exact alias, then newest dated snapshot, then preview/latest. */
-function curatedRank(providerId: string, curatedId: string): [number, string] {
-  const lower = providerId.toLowerCase();
-  const freePenalty = lower.endsWith(":free") ? 10 : 0;
-  const bare = lower.replace(/:free$/, "").split("/").pop() as string;
-  if (bare === curatedId) return [freePenalty, ""];
-  const date = bare.match(/-(\d{4}-\d{2}-\d{2}|\d{4})(-|$)/);
-  if (date) return [2 + freePenalty, date[1]];
-  return [3 + freePenalty, ""];
-}
 
 interface DisplayModel {
   label: string;
+  note?: string;
+  free?: boolean;
   model: ModelInfo | null;
 }
 
@@ -94,11 +31,6 @@ function modelsCacheKey(baseUrl: string, apiKey: string): string {
     hash = ((hash << 5) + hash + apiKey.charCodeAt(i)) >>> 0;
   }
   return `grammar-checker:models:${baseUrl}:${hash.toString(36)}`;
-}
-
-function presetFor(baseUrl: string): PresetId {
-  const match = PRESETS.find((p) => p.baseUrl && p.baseUrl === baseUrl);
-  return match ? match.id : "custom";
 }
 
 export default function SettingsTab({
@@ -285,12 +217,13 @@ export default function SettingsTab({
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
 
-  // Only the curated short list is shown, in curated order, using the
-  // provider's actual id (e.g. "openai/gpt-5.5" on OpenRouter). Exact ids
-  // win over prefixed / :free variants when both exist.
-  // Always show all six once the list is loaded; unavailable ones are
+  // Only the active provider's curated short list is shown, in curated
+  // order, using the provider's actual id (e.g. "openai/gpt-5.5" on
+  // OpenRouter). Exact ids win over prefixed / :free variants.
+  // Always show the whole short list once loaded; unavailable ones are
   // greyed out so it is clear they are not on this account/provider.
-  const curatedDisplay: DisplayModel[] = CURATED_MODELS.map((curated) => {
+  const curatedModels = activePreset?.models ?? [];
+  const curatedDisplay: DisplayModel[] = curatedModels.map((curated) => {
     const candidates = (models ?? [])
       .filter((m) => matchesCurated(m.id, curated.id))
       .sort((a, b) => {
@@ -299,7 +232,12 @@ export default function SettingsTab({
         if (rankA !== rankB) return rankA - rankB;
         return dateB.localeCompare(dateA); // newest snapshot first
       });
-    return { label: curated.label, model: candidates[0] ?? null };
+    return {
+      label: curated.label,
+      note: curated.note,
+      free: curated.free,
+      model: candidates[0] ?? null,
+    };
   });
   const curatedAvailable = curatedDisplay.filter((d) => d.model !== null);
   // Fallback only when none of the short list exists with this provider
@@ -313,9 +251,12 @@ export default function SettingsTab({
           .map((m) => ({ label: m.name, model: m }))
       : [];
   const displayModels = curatedDisplay;
-  const currentIsCurated = CURATED_MODELS.some((c) =>
+  const currentIsCurated = curatedModels.some((c) =>
     matchesCurated(settings.model, c.id),
   );
+  const currentIsFree =
+    curatedModels.some((c) => c.free && matchesCurated(settings.model, c.id)) ||
+    Boolean(models?.find((m) => m.id === settings.model)?.free);
 
   return (
     <div className="space-y-4">
@@ -323,9 +264,9 @@ export default function SettingsTab({
         <h2 className="text-lg font-bold">Your AI key</h2>
         <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
           This app is free and open source. The site owner provides{" "}
-          <strong>no API key</strong> — each person uses their own key, so
-          each person pays only for their own use (a small model costs very
-          little).
+          <strong>no API key</strong> — each person uses their own key.
+          Gemini, Groq, and OpenRouter below have free tiers, so you can
+          start without paying.
         </p>
         <p className="mt-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950 p-3 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
           Your key is saved <strong>only in this browser</strong> on this
@@ -336,20 +277,59 @@ export default function SettingsTab({
         </p>
 
         <div className="mt-4 space-y-3">
-          <label className="block">
+          <div>
             <span className={labelClass}>Provider</span>
-            <select
-              className={inputClass}
-              value={preset}
-              onChange={(e) => choosePreset(e.target.value as PresetId)}
-            >
-              {PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="AI provider">
+              {PRESETS.map((p) => {
+                const selected = p.id === preset;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => choosePreset(p.id)}
+                    aria-pressed={selected}
+                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-sm font-semibold transition ${
+                      selected
+                        ? "border-emerald-600 bg-emerald-600 text-white"
+                        : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                    }`}
+                  >
+                    {p.label}
+                    {p.free && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          selected
+                            ? "bg-white/25 text-white"
+                            : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"
+                        }`}
+                      >
+                        FREE
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {activePreset?.note && (
+              <p className="mt-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+                {activePreset.note}{" "}
+                {activePreset.keyUrl && (
+                  <a
+                    href={activePreset.keyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-emerald-700 underline dark:text-emerald-300"
+                  >
+                    {activePreset.keyLinkLabel ?? "Get a key"} ↗
+                  </a>
+                )}
+              </p>
+            )}
+            <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+              Each provider needs its own key. Nothing changes in your saved
+              settings until you tap Save, Test, or Load models.
+            </p>
+          </div>
 
           <label className="block">
             <span className={labelClass}>API key</span>
@@ -357,7 +337,7 @@ export default function SettingsTab({
               type="password"
               value={settings.apiKey}
               onChange={(e) => update({ apiKey: e.target.value })}
-              placeholder="Paste your API key here"
+              placeholder={activePreset?.keyPlaceholder ?? "Paste your API key here"}
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
@@ -394,7 +374,7 @@ export default function SettingsTab({
               <span className="min-w-0 truncate font-medium">
                 {settings.model || "No model chosen"}
               </span>
-              {models?.find((m) => m.id === settings.model)?.free && (
+              {currentIsFree && (
                 <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                   FREE
                 </span>
@@ -463,7 +443,7 @@ export default function SettingsTab({
                 type="text"
                 value={settings.model}
                 onChange={(e) => update({ model: e.target.value })}
-                placeholder="gpt-4o-mini"
+                placeholder={activePreset?.model || "model-name"}
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
@@ -475,7 +455,7 @@ export default function SettingsTab({
             {models && showModelList && (
               <div className="mt-2">
                 <div className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
-                  {displayModels.map(({ label, model: m }) => {
+                  {displayModels.map(({ label, note, free, model: m }) => {
                     if (!m) {
                       return (
                         <div
@@ -489,6 +469,7 @@ export default function SettingsTab({
                             </span>
                             <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
                               Not available on your account
+                              {note ? ` · ${note}` : ""}
                             </span>
                           </span>
                         </div>
@@ -511,13 +492,15 @@ export default function SettingsTab({
                             {selected ? "✓ " : ""}
                             {label}
                           </span>
-                          {label !== m.id && (
+                          {(label !== m.id || note) && (
                             <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
-                              {m.id}
+                              {label !== m.id ? m.id : ""}
+                              {label !== m.id && note ? " · " : ""}
+                              {note ?? ""}
                             </span>
                           )}
                         </span>
-                        {m.free && (
+                        {(free || m.free) && (
                           <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                             FREE
                           </span>
@@ -621,12 +604,23 @@ export default function SettingsTab({
         <h3 className="font-bold">How to get a key</h3>
         <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
           <li>
-            <strong>OpenAI:</strong> go to platform.openai.com, add a small
-            amount of credit, then create a key under “API keys”.
+            <strong>Gemini (free):</strong> tap “Gemini” above, then “Get a
+            free Gemini key”, create a key in Google AI Studio, and paste it
+            here. Best free choice for handwriting.
           </li>
           <li>
-            <strong>OpenRouter:</strong> go to openrouter.ai, add credit,
-            then create a key under “Keys”.
+            <strong>Groq (free):</strong> tap “Groq” above, then “Get a free
+            Groq key”, create a key, and paste it here. Very fast for
+            grammar.
+          </li>
+          <li>
+            <strong>OpenRouter (free models):</strong> tap “OpenRouter”
+            above, create a key, and use the Free Models Router model.
+          </li>
+          <li>
+            <strong>OpenAI (paid, best quality):</strong> go to
+            platform.openai.com, add a small amount of credit, then create a
+            key under “API keys”.
           </li>
           <li>Paste the key above, tap Save, then Test connection.</li>
           <li>
