@@ -1,10 +1,41 @@
-# Grammar Checker
+<div align="center">
 
-A free, open-source grammar checker web app with AI. Type or paste your text and get it fixed, with every fix explained in simple words. It also writes professional emails for you.
+<img src="src/app/icon.svg" alt="Grammar Checker logo" width="160" />
 
-Works in **any language**. Made with Next.js, TypeScript, and Tailwind CSS.
+# ✍️ Grammar Checker
+
+**Your free, open-source writing assistant.**
+
+*The Grammarly-style checker you can host yourself — bring your own AI key, and the owner pays nothing.*
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg)](https://www.typescriptlang.org)
+[![Bring your own key](https://img.shields.io/badge/API-Bring%20your%20own%20key-green.svg)](#how-the-api-key-works-important-simple-version)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+
+🌐 [**Official Website / Live Demo**](https://grammar-checker-one.vercel.app) | 📖 [**Documentation**](#features)
+
+</div>
+
+---
+
+Writing clearly matters. But fixing your grammar shouldn't mean paying for a premium subscription every month, or giving your text and your money to a big company.
+
+**Grammar Checker** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
 
 > **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in the Settings tab. Anyone can fork this repo, deploy it, and use it with their own key.
+
+👉 **Try it now:** the official live website is **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)** — open it, add your own AI key in Settings, and start checking.
+
+## ✨ Why Grammar Checker?
+
+- 🔒 **Private by design** — your history and your API key stay in **your browser**. There is no database, no login, and nothing is saved on a server.
+- 💸 **Free to host, free to share** — bring-your-own-key means visitors pay only for their own use. The owner can make the site public with zero risk to their API credit.
+- 🌍 **Any language** — check and rewrite text in English or any other language the AI model supports.
+- 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
+- ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
+- 🛠️ **Yours to change** — MIT licensed. Fork it, deploy it, make it your own.
 
 ## Features
 
@@ -127,7 +158,7 @@ Pick one provider. Any OpenAI-compatible provider works.
 
 ## Deploy free on Vercel (put it online)
 
-No environment variables or API key are needed for deployment — visitors bring their own keys.
+No environment variables or API key are needed for deployment — visitors bring their own keys. The official deployment lives at **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)**; follow these steps to make your own copy.
 
 1. Go to [vercel.com](https://vercel.com) and sign in with GitHub.
 2. Click **Add New → Project**.
@@ -190,6 +221,10 @@ grammar-checker/
 | `npm run build` | Build the production version        |
 | `npm run start` | Run the production build            |
 | `npm run lint`  | Check code style with ESLint        |
+
+## Contributing
+
+Pull requests are welcome! Fork the repo, make your change, and open a PR. Please never commit an API key — this project is bring-your-own-key by design.
 
 ## License
 

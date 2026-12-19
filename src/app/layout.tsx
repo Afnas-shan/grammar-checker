@@ -2,9 +2,24 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://grammar-checker-one.vercel.app"),
   title: "Grammar Checker",
   description:
     "Check grammar, spelling, clarity and tone, rewrite text, and write professional emails with AI. Works in any language.",
+  openGraph: {
+    title: "Grammar Checker",
+    description:
+      "Your free, open-source writing assistant. Fix grammar with simple explanations, rewrite text, and write professional emails — bring your own AI key.",
+    url: "https://grammar-checker-one.vercel.app",
+    siteName: "Grammar Checker",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Grammar Checker",
+    description:
+      "Your free, open-source writing assistant. Fix grammar with simple explanations, rewrite text, and write professional emails — bring your own AI key.",
+  },
 };
 
 export const viewport: Viewport = {
