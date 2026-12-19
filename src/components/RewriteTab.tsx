@@ -180,7 +180,7 @@ export default function RewriteTab({
   const hasContent = Boolean(text || result || error || loading);
 
   const labelClass =
-    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
+    "mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400";
 
   return (
     <div className="space-y-4">
@@ -214,7 +214,7 @@ export default function RewriteTab({
               className={`glass-tab px-3 py-2.5 text-sm font-semibold ${
                 segment === key
                   ? "glass-tab-active"
-                  : "text-neutral-600 dark:text-neutral-300"
+                  : "text-stone-600 dark:text-stone-300"
               }`}
             >
               {label}
@@ -234,10 +234,10 @@ export default function RewriteTab({
                 ? "Type or paste text, then tap a style below…"
                 : "Type or paste text to translate…"
             }
-            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
           />
         </label>
-        <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+        <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
           {inputStats.words} words · {inputStats.characters} characters
         </p>
 
@@ -255,7 +255,7 @@ export default function RewriteTab({
                   className={`chip-glass px-4 py-2 text-sm font-semibold ${
                     mode === m && result
                       ? "chip-glass-active"
-                      : "text-neutral-700 dark:text-neutral-200"
+                      : "text-stone-700 dark:text-stone-200"
                   }`}
                 >
                   {m}
@@ -270,7 +270,7 @@ export default function RewriteTab({
               <select
                 value={targetLanguage}
                 onChange={(e) => setTargetLanguage(e.target.value)}
-                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
               >
                 {LANGUAGES.map((language) => (
                   <option key={language} value={language}>
@@ -295,10 +295,10 @@ export default function RewriteTab({
         </div>
 
         {loading && segment === "rewrite" && (
-          <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">Rewriting…</p>
+          <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">Rewriting…</p>
         )}
         {!hasKey && (
-          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
             Add your AI key in Settings to use this.
           </p>
         )}
@@ -312,16 +312,16 @@ export default function RewriteTab({
       {result && (
         <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500">
               {segment === "translate" ? "Translation" : "Rewritten"} ·{" "}
               {resultLabel}
               {detectedLanguage ? ` · from ${detectedLanguage}` : ""}
             </h3>
-            <span className="text-xs text-neutral-400 dark:text-neutral-500">
+            <span className="text-xs text-stone-400 dark:text-stone-500">
               {inputStats.words} → {resultStats.words} words
             </span>
           </div>
-          <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-emerald-100 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/50 p-4 leading-relaxed">
+          <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-orange-100 dark:border-orange-900 bg-orange-50/50 dark:bg-orange-950/50 p-4 leading-relaxed">
             {result}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -340,7 +340,7 @@ export default function RewriteTab({
                   ? runTranslate()
                   : runRewrite(mode))
               }
-              className="btn-glass px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-glass px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
               ↻ Regenerate
             </button>

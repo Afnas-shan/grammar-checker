@@ -13,8 +13,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg)](https://www.typescriptlang.org)
-[![Bring your own key](https://img.shields.io/badge/API-Bring%20your%20own%20key-green.svg)](#how-the-api-key-works-important-simple-version)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+[![Bring your own key](https://img.shields.io/badge/API-Bring%20your%20own%20key-orange.svg)](#how-the-api-key-works-important-simple-version)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#contributing)
 
 🌐 [**Official Website / Live Demo**](https://grammar-checker-one.vercel.app) | 📖 [**Documentation**](#features)
 
@@ -48,7 +48,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 ## Features
 
 - 🌙 **Dark mode** — tap the theme button in the header to switch between System, Light, and Dark. Your choice is saved in your browser, and System follows your phone/computer setting.
-- 🫧 **Liquid Glass UI** — frosted translucent buttons, cards and tab bar with a sliding indicator, springy press animations and a shine sweep; works in light and dark mode and respects reduced-motion settings.
+- 🫧 **Liquid Glass UI** — premium light-orange frosted glass buttons, cards and tab bar with a gooey liquid indicator, springy press animations and a shine sweep; warm cream in light mode, deep warm brown in dark mode, and respects reduced-motion settings.
 - 🗑️ **Clear button on every tab** — one tap empties the current inputs and result so you can start fresh (no backspacing everything); your saved history is kept.
 
 **Check tab**

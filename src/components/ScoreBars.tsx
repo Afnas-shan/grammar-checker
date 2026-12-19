@@ -1,7 +1,7 @@
 import type { Scores } from "@/lib/types";
 
 function barColor(score: number): string {
-  if (score >= 80) return "bg-emerald-500";
+  if (score >= 80) return "bg-orange-500";
   if (score >= 55) return "bg-amber-400";
   return "bg-red-400";
 }
@@ -16,18 +16,18 @@ export default function ScoreBars({ scores }: { scores: Scores }) {
   return (
     <div className="flex items-center gap-4">
       <div className="glass-card-accent flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2">
-        <span className="text-2xl font-bold leading-none text-emerald-700 dark:text-emerald-300">
+        <span className="text-2xl font-bold leading-none text-orange-700 dark:text-orange-300">
           {scores.overall}
         </span>
-        <span className="text-[10px] font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-orange-600 dark:text-orange-400">
           Score
         </span>
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-center gap-2 text-sm">
-            <span className="w-24 shrink-0 text-neutral-600 dark:text-neutral-300">{label}</span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
+            <span className="w-24 shrink-0 text-stone-600 dark:text-stone-300">{label}</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
               <div
                 className={`h-full rounded-full ${barColor(value)}`}
                 style={{ width: `${value}%` }}

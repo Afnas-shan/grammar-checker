@@ -212,9 +212,9 @@ export default function SettingsTab({
   }
 
   const inputClass =
-    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
+    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900";
   const labelClass =
-    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
+    "mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
 
   // Only the active provider's curated short list is shown, in curated
@@ -262,13 +262,13 @@ export default function SettingsTab({
     <div className="space-y-4">
       <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <h2 className="text-lg font-bold">Your AI key</h2>
-        <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+        <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
           This app is free and open source. The site owner provides{" "}
           <strong>no API key</strong> — each person uses their own key.
           Gemini, Groq, and OpenRouter below have free tiers, so you can
           start without paying.
         </p>
-        <p className="mt-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950 p-3 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
+        <p className="mt-2 rounded-2xl bg-orange-50 dark:bg-orange-950 p-3 text-sm leading-relaxed text-orange-900 dark:text-orange-100">
           Your key is saved <strong>only in this browser</strong> on this
           device. When you tap Check, it is sent through this site&apos;s
           server to your AI provider to do the check. This app&apos;s code
@@ -291,7 +291,7 @@ export default function SettingsTab({
                     className={`btn-glass btn-glass-rect flex min-h-11 items-center justify-center gap-1.5 px-2 py-2 text-sm font-semibold ${
                       selected
                         ? "btn-glass-primary"
-                        : "text-neutral-700 dark:text-neutral-200"
+                        : "text-stone-700 dark:text-stone-200"
                     }`}
                   >
                     {p.label}
@@ -300,7 +300,7 @@ export default function SettingsTab({
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                           selected
                             ? "bg-white/25 text-white"
-                            : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"
+                            : "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200"
                         }`}
                       >
                         FREE
@@ -311,21 +311,21 @@ export default function SettingsTab({
               })}
             </div>
             {activePreset?.note && (
-              <p className="mt-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+              <p className="mt-2 text-xs leading-relaxed text-stone-500 dark:text-stone-400">
                 {activePreset.note}{" "}
                 {activePreset.keyUrl && (
                   <a
                     href={activePreset.keyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-emerald-700 underline dark:text-emerald-300"
+                    className="font-semibold text-orange-700 underline dark:text-orange-300"
                   >
                     {activePreset.keyLinkLabel ?? "Get a key"} ↗
                   </a>
                 )}
               </p>
             )}
-            <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+            <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
               Each provider needs its own key. Nothing changes in your saved
               settings until you tap Save, Test, or Load models.
             </p>
@@ -345,7 +345,7 @@ export default function SettingsTab({
               className={inputClass}
             />
             {activePreset && (
-              <span className="mt-1 block text-xs text-neutral-400 dark:text-neutral-500">
+              <span className="mt-1 block text-xs text-stone-400 dark:text-stone-500">
                 {activePreset.keyHint}
               </span>
             )}
@@ -375,13 +375,13 @@ export default function SettingsTab({
                 {settings.model || "No model chosen"}
               </span>
               {currentIsFree && (
-                <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-orange-800 dark:text-orange-200">
                   FREE
                 </span>
               )}
             </div>
             {settings.model && !currentIsCurated && (
-              <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
                 This is your current model. It stays until you pick one from
                 the short list below.
               </p>
@@ -404,7 +404,7 @@ export default function SettingsTab({
                 <button
                   type="button"
                   onClick={() => setShowModelList((v) => !v)}
-                  className="btn-glass btn-glass-accent px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"
+                  className="btn-glass btn-glass-accent px-4 py-2 text-sm font-semibold text-orange-700 dark:text-orange-300"
                 >
                   {showModelList ? "Hide list" : "Choose model"}
                 </button>
@@ -412,14 +412,14 @@ export default function SettingsTab({
               <button
                 type="button"
                 onClick={() => setManualModel((v) => !v)}
-                className="btn-glass px-4 py-2 text-sm font-semibold text-neutral-600 dark:text-neutral-300"
+                className="btn-glass px-4 py-2 text-sm font-semibold text-stone-600 dark:text-stone-300"
               >
                 {manualModel ? "Hide manual typing" : "Type manually"}
               </button>
             </div>
 
             {!models && !loadingModels && !modelsError && (
-              <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+              <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
                 Tap “Load models” to see a short list of recommended models
                 your key can use — no typing needed.
               </p>
@@ -464,10 +464,10 @@ export default function SettingsTab({
                           className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left opacity-60"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium text-neutral-400 dark:text-neutral-500">
+                            <span className="block truncate text-sm font-medium text-stone-400 dark:text-stone-500">
                               {label}
                             </span>
-                            <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                            <span className="block truncate text-xs text-stone-400 dark:text-stone-500">
                               Not available on your account
                               {note ? ` · ${note}` : ""}
                             </span>
@@ -491,7 +491,7 @@ export default function SettingsTab({
                             {label}
                           </span>
                           {(label !== m.id || note) && (
-                            <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                            <span className="block truncate text-xs text-stone-400 dark:text-stone-500">
                               {label !== m.id ? m.id : ""}
                               {label !== m.id && note ? " · " : ""}
                               {note ?? ""}
@@ -499,7 +499,7 @@ export default function SettingsTab({
                           )}
                         </span>
                         {(free || m.free) && (
-                          <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                          <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-orange-800 dark:text-orange-200">
                             FREE
                           </span>
                         )}
@@ -509,7 +509,7 @@ export default function SettingsTab({
                 </div>
                 {curatedAvailable.length === 0 && freeFallback.length > 0 && (
                   <>
-                    <p className="mb-2 mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+                    <p className="mb-2 mt-3 text-sm text-stone-500 dark:text-stone-400">
                       None of the recommended models are available with this
                       provider/key, so here are free models instead:
                     </p>
@@ -532,12 +532,12 @@ export default function SettingsTab({
                                 {label}
                               </span>
                               {label !== m.id && (
-                                <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                                <span className="block truncate text-xs text-stone-400 dark:text-stone-500">
                                   {m.id}
                                 </span>
                               )}
                             </span>
-                            <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                            <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-orange-800 dark:text-orange-200">
                               FREE
                             </span>
                           </button>
@@ -547,7 +547,7 @@ export default function SettingsTab({
                   </>
                 )}
                 {curatedAvailable.length === 0 && freeFallback.length === 0 && (
-                  <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+                  <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
                     None of the recommended models are available with this
                     provider/key. Use “Type manually” to enter another model
                     name.
@@ -570,7 +570,7 @@ export default function SettingsTab({
             type="button"
             onClick={() => void handleTest()}
             disabled={testing}
-            className="btn-glass btn-glass-accent px-5 py-2.5 font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-60"
+            className="btn-glass btn-glass-accent px-5 py-2.5 font-semibold text-orange-700 dark:text-orange-300 disabled:opacity-60"
           >
             {testing ? "Testing…" : "Test connection"}
           </button>
@@ -587,7 +587,7 @@ export default function SettingsTab({
           <p
             className={`mt-3 rounded-xl p-3 text-sm ${
               testResult.ok
-                ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200"
+                ? "bg-orange-50 dark:bg-orange-950 text-orange-800 dark:text-orange-200"
                 : "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300"
             }`}
           >
@@ -598,7 +598,7 @@ export default function SettingsTab({
 
       <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <h3 className="font-bold">How to get a key</h3>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
           <li>
             <strong>Gemini (free):</strong> tap “Gemini” above, then “Get a
             free Gemini key”, create a key in Google AI Studio, and paste it

@@ -182,9 +182,9 @@ export default function Home() {
             <h1 className="flex items-center gap-2 text-lg font-bold leading-tight">
               Bayanly
               <span className="flex gap-1" aria-hidden="true">
-                <span className="accent-dot bg-emerald-400 text-emerald-400" />
+                <span className="accent-dot bg-orange-400 text-orange-400" />
                 <span className="accent-dot bg-amber-400 text-amber-400" />
-                <span className="accent-dot bg-teal-300 text-teal-300" />
+                <span className="accent-dot bg-amber-300 text-amber-300" />
               </span>
             </h1>
           </div>
@@ -199,7 +199,7 @@ export default function Home() {
             className={`glass-icon-btn relative flex h-10 w-10 shrink-0 items-center justify-center ${
               settingsOpen
                 ? "glass-icon-btn-active"
-                : "text-neutral-600 dark:text-neutral-300"
+                : "text-stone-600 dark:text-stone-300"
             }`}
           >
             <svg
@@ -222,7 +222,7 @@ export default function Home() {
             )}
           </button>
         </div>
-        <p className="mt-1.5 text-[13px] leading-snug text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1.5 text-[13px] leading-snug text-stone-500 dark:text-stone-400">
           Free, open-source writing assistant — bring your own AI key.
         </p>
       </header>
@@ -265,7 +265,7 @@ export default function Home() {
             className={`glass-tab flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0 leading-none lg:h-16 lg:flex-none ${
               tab === key
                 ? "glass-tab-active"
-                : "text-neutral-600 dark:text-neutral-300"
+                : "text-stone-600 dark:text-stone-300"
             }`}
           >
             <span aria-hidden="true" className="text-[15px] leading-none">
@@ -416,7 +416,7 @@ export default function Home() {
         <SettingsTab onSettingsChange={setHasKey} />
       </div>
 
-      <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
+      <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-stone-400 dark:text-stone-500">
         Bring your own AI key for the AI features: it is saved only in this
         browser and sent to your AI provider through this site&apos;s server
         when you use one. Printed scan is free and standalone in your

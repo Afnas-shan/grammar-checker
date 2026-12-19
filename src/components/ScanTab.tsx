@@ -910,9 +910,9 @@ export default function ScanTab({
   const preview = image || thumbnail;
 
   const labelClass =
-    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
+    "mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400";
   const secondaryButton =
-    "btn-glass inline-flex min-h-10 items-center justify-center px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-60";
+    "btn-glass inline-flex min-h-10 items-center justify-center px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-200 disabled:cursor-not-allowed disabled:opacity-60";
   const clearButton =
     "btn-glass btn-glass-danger inline-flex h-12 items-center justify-center px-5 text-sm font-semibold text-red-600 dark:text-red-400";
 
@@ -932,13 +932,13 @@ export default function ScanTab({
     >
       <section
         className={`glass-card rounded-[28px] p-4 sm:p-5 ${
-          dragOver ? "outline-2 outline-dashed outline-emerald-500" : ""
+          dragOver ? "outline-2 outline-dashed outline-orange-500" : ""
         }`}
       >
         <h2 className="text-base font-bold">📷 Scan</h2>
-        <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
           Copy text from a photo or screenshot.{" "}
-          <strong className="text-emerald-700 dark:text-emerald-400">
+          <strong className="text-orange-700 dark:text-orange-400">
             Printed is free
           </strong>{" "}
           in your browser; handwriting uses your AI key.
@@ -977,7 +977,7 @@ export default function ScanTab({
               className={`glass-tab min-w-0 truncate px-2 py-2.5 text-sm font-semibold disabled:opacity-60 ${
                 scanType === key
                   ? "glass-tab-active"
-                  : "text-neutral-600 dark:text-neutral-300"
+                  : "text-stone-600 dark:text-stone-300"
               }`}
             >
               {label}
@@ -1037,7 +1037,7 @@ export default function ScanTab({
             value={language}
             disabled={busy}
             onChange={(e) => changeLanguage(e.target.value)}
-            className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900 disabled:opacity-60"
+            className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900 disabled:opacity-60"
           >
             {SCAN_LANGUAGES.map((lang) => (
               <option key={lang.code} value={lang.code}>
@@ -1075,14 +1075,14 @@ export default function ScanTab({
               className={`glass-tab px-3 py-2.5 text-sm font-semibold ${
                 mode === key
                   ? "glass-tab-active"
-                  : "text-neutral-600 dark:text-neutral-300"
+                  : "text-stone-600 dark:text-stone-300"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+        <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
           {mode === "exact"
             ? "Keeps the lines as shown in the image."
             : "Joins wrapped lines into full sentences for easy pasting."}
@@ -1127,7 +1127,7 @@ export default function ScanTab({
             type="button"
             disabled={busy}
             onClick={() => galleryRef.current?.click()}
-            className="btn-glass btn-bubble inline-flex h-[52px] min-w-0 items-center justify-center truncate px-2 text-sm font-bold text-neutral-700 dark:text-neutral-200 disabled:opacity-60"
+            className="btn-glass btn-bubble inline-flex h-[52px] min-w-0 items-center justify-center truncate px-2 text-sm font-bold text-stone-700 dark:text-stone-200 disabled:opacity-60"
           >
             🖼️ Gallery
           </button>
@@ -1135,24 +1135,24 @@ export default function ScanTab({
             type="button"
             disabled={busy}
             onClick={() => void pasteFromClipboard()}
-            className="btn-glass btn-bubble inline-flex h-[52px] min-w-0 items-center justify-center truncate px-2 text-sm font-bold text-neutral-700 dark:text-neutral-200 disabled:opacity-60"
+            className="btn-glass btn-bubble inline-flex h-[52px] min-w-0 items-center justify-center truncate px-2 text-sm font-bold text-stone-700 dark:text-stone-200 disabled:opacity-60"
           >
             📋 Paste
           </button>
         </div>
-        <p className="mt-2 text-center text-xs text-neutral-400 dark:text-neutral-500">
+        <p className="mt-2 text-center text-xs text-stone-400 dark:text-stone-500">
           Or drag / paste an image here.
         </p>
 
         {preview && (
           <div className="mt-4">
             {ocrImage && (
-              <p className="mb-2 text-center text-sm font-medium text-neutral-600 dark:text-neutral-300">
+              <p className="mb-2 text-center text-sm font-medium text-stone-600 dark:text-stone-300">
 ✂️ Drag on the image to select only the part you want.
               </p>
             )}
             <div
-              className="relative mx-auto overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60"
+              className="relative mx-auto overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/60"
               style={
                 imageNatural
                   ? {
@@ -1203,7 +1203,7 @@ export default function ScanTab({
                   {selection && selection.w > 0 && selection.h > 0 && (
                     <div
                       data-handle="move"
-                      className="absolute cursor-move border-2 border-emerald-400"
+                      className="absolute cursor-move border-2 border-orange-400"
                       style={{
                         left: `${selection.x * 100}%`,
                         top: `${selection.y * 100}%`,
@@ -1224,7 +1224,7 @@ export default function ScanTab({
                           key={handle}
                           data-handle={handle}
                           aria-hidden="true"
-                          className={`absolute h-5 w-5 touch-none rounded-full border-2 border-emerald-500 bg-white shadow ${position}`}
+                          className={`absolute h-5 w-5 touch-none rounded-full border-2 border-orange-500 bg-white shadow ${position}`}
                         />
                       ))}
                     </div>
@@ -1237,8 +1237,8 @@ export default function ScanTab({
 
         {busy && (
           <div className="mt-4" role="status">
-            <p className="flex items-center gap-2 text-sm font-medium text-neutral-600 dark:text-neutral-300">
-              <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+            <p className="flex items-center gap-2 text-sm font-medium text-stone-600 dark:text-stone-300">
+              <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-orange-600 border-t-transparent" />
               {processing
                 ? "Preparing image…"
                 : `${progress?.label ?? "Reading all the text…"}${
@@ -1246,9 +1246,9 @@ export default function ScanTab({
                   }`}
             </p>
             {loading && progress?.pct != null && (
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all"
+                  className="h-full rounded-full bg-orange-600 transition-all"
                   style={{ width: `${Math.min(100, Math.max(0, progress.pct))}%` }}
                 />
               </div>
@@ -1339,10 +1339,10 @@ export default function ScanTab({
       {resultText && (
         <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500">
               Copied text
             </h3>
-            <span className="text-xs text-neutral-400 dark:text-neutral-500">
+            <span className="text-xs text-stone-400 dark:text-stone-500">
               {stats.words} words · {stats.characters} characters
               {confidence !== null && ` · reading confidence ${confidence}%`}
             </span>
@@ -1353,10 +1353,10 @@ export default function ScanTab({
               value={resultText}
               onChange={(e) => handleResultEdit(e.target.value)}
               rows={10}
-              className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+              className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
             />
           </label>
-          <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+          <p className="mt-2 text-xs text-stone-400 dark:text-stone-500">
             Scanning can make small mistakes — check names and numbers.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -1417,7 +1417,7 @@ export default function ScanTab({
         </div>
 
         {scans.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+          <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
             No scans yet. Your scanned text will be saved here in this
             browser, newest first.
           </p>
@@ -1430,15 +1430,15 @@ export default function ScanTab({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search copied text…"
-                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
               />
             </label>
             {visibleScans.length === 0 ? (
-              <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">
                 No scans match your search.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+              <ul className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
                 {visibleScans.map((scan) => (
                   <li key={scan.id} className="flex items-start gap-3 py-3">
                     <button
@@ -1451,12 +1451,12 @@ export default function ScanTab({
                         <img
                           src={scan.thumbnail}
                           alt=""
-                          className="h-16 w-16 shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-700 object-cover bg-neutral-50 dark:bg-neutral-800/60"
+                          className="h-16 w-16 shrink-0 rounded-xl border border-stone-200 dark:border-stone-700 object-cover bg-stone-50 dark:bg-stone-800/60"
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 text-2xl"
+                          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/60 text-2xl"
                         >
                           📷
                         </span>
@@ -1465,7 +1465,7 @@ export default function ScanTab({
                         <span className="line-clamp-3 text-sm leading-relaxed">
                           {scan.text}
                         </span>
-                        <span className="mt-1 block text-xs text-neutral-400 dark:text-neutral-500">
+                        <span className="mt-1 block text-xs text-stone-400 dark:text-stone-500">
                           {new Date(scan.createdAt).toLocaleString()} ·{" "}
                           {scan.kind === "handwriting"
                             ? "✍️ Handwriting"
@@ -1483,7 +1483,7 @@ export default function ScanTab({
                           scansRef.current.filter((s) => s.id !== scan.id),
                         )
                       }
-                      className="shrink-0 btn-glass btn-glass-danger px-2 py-1 text-neutral-400 dark:text-neutral-500 hover:text-red-600 dark:hover:text-red-400"
+                      className="shrink-0 btn-glass btn-glass-danger px-2 py-1 text-stone-400 dark:text-stone-500 hover:text-red-600 dark:hover:text-red-400"
                     >
                       🗑
                     </button>

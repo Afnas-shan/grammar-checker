@@ -63,12 +63,12 @@ export default function SavedTab({
             </button>
           )}
         </div>
-        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
           Saved only in this browser, on this device.
         </p>
 
         {empty && (
-          <p className="mt-4 text-neutral-600 dark:text-neutral-300">
+          <p className="mt-4 text-stone-600 dark:text-stone-300">
             Nothing saved yet. Check some text, rewrite or translate, write an email, or run an AI detection, and it will
             appear here.
           </p>
@@ -76,7 +76,7 @@ export default function SavedTab({
 
         {checks.length > 0 && (
           <>
-            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500">
               Past checks
             </h3>
             <ul className="mt-2 space-y-2">
@@ -100,7 +100,7 @@ export default function SavedTab({
                       <span className="block truncate font-medium">
                         {preview(check.text)}
                       </span>
-                      <span className="mt-0.5 block text-xs text-neutral-400 dark:text-neutral-500">
+                      <span className="mt-0.5 block text-xs text-stone-400 dark:text-stone-500">
                         {formatDate(check.createdAt)} · Score{" "}
                         {check.result.scores.overall} ·{" "}
                         {check.result.issues.length} fixes · Tone:{" "}
@@ -127,7 +127,7 @@ export default function SavedTab({
 
         {emails.length > 0 && (
           <>
-            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500">
               Saved emails
             </h3>
             <ul className="mt-2 space-y-2">
@@ -151,10 +151,10 @@ export default function SavedTab({
                       <span className="block truncate font-medium">
                         {email.result.subject}
                       </span>
-                      <span className="mt-0.5 block truncate text-sm text-neutral-500 dark:text-neutral-400">
+                      <span className="mt-0.5 block truncate text-sm text-stone-500 dark:text-stone-400">
                         {preview(email.result.body)}
                       </span>
-                      <span className="mt-0.5 block text-xs text-neutral-400 dark:text-neutral-500">
+                      <span className="mt-0.5 block text-xs text-stone-400 dark:text-stone-500">
                         {formatDate(email.createdAt)} · {email.emailType}
                         {email.to ? ` · For: ${email.to}` : ""}
                       </span>
@@ -175,7 +175,7 @@ export default function SavedTab({
         )}
         {detects.length > 0 && (
           <>
-            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500">
               AI detections (estimates)
             </h3>
             <ul className="mt-2 space-y-2">
@@ -199,7 +199,7 @@ export default function SavedTab({
                       <span className="block truncate font-medium">
                         {preview(detect.text)}
                       </span>
-                      <span className="mt-0.5 block text-xs text-neutral-400 dark:text-neutral-500">
+                      <span className="mt-0.5 block text-xs text-stone-400 dark:text-stone-500">
                         {formatDate(detect.createdAt)} ·{" "}
                         {detect.result.aiProbability}% likely AI ·{" "}
                         {detect.result.verdict} · Confidence:{" "}
@@ -223,7 +223,7 @@ export default function SavedTab({
 
         {rewrites.length > 0 && (
           <>
-            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-stone-400 dark:text-stone-500">
               Rewrites &amp; translations
             </h3>
             <ul className="mt-2 space-y-2">
@@ -247,10 +247,10 @@ export default function SavedTab({
                       <span className="block truncate font-medium">
                         {preview(item.resultText)}
                       </span>
-                      <span className="mt-0.5 block truncate text-sm text-neutral-500 dark:text-neutral-400">
+                      <span className="mt-0.5 block truncate text-sm text-stone-500 dark:text-stone-400">
                         {preview(item.text)}
                       </span>
-                      <span className="mt-0.5 block text-xs text-neutral-400 dark:text-neutral-500">
+                      <span className="mt-0.5 block text-xs text-stone-400 dark:text-stone-500">
                         {formatDate(item.createdAt)} ·{" "}
                         {item.kind === "translate" ? "Translate" : "Rewrite"}{" "}
                         {item.label}

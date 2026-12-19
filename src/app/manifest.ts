@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Your free, open-source writing assistant. Fix grammar, rewrite and translate text, and write professional emails — bring your own AI key.",
     start_url: "/",
     display: "standalone",
-    background_color: "#06231c",
-    theme_color: "#06231c",
+    background_color: "#fdf2e3",
+    theme_color: "#17100b",
     icons: [
       {
         src: "/icon",

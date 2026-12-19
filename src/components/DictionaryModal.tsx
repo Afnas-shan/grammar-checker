@@ -54,7 +54,7 @@ export default function DictionaryModal({
           <div>
             <h3 className="text-2xl font-bold">{result?.word ?? word}</h3>
             {result && (
-              <p className="text-sm italic text-emerald-700 dark:text-emerald-300">
+              <p className="text-sm italic text-orange-700 dark:text-orange-300">
                 {result.partOfSpeech}
               </p>
             )}
@@ -63,13 +63,13 @@ export default function DictionaryModal({
             type="button"
             onClick={onClose}
             aria-label="Close dictionary"
-            className="glass-icon-btn flex h-9 w-9 items-center justify-center text-lg leading-none text-neutral-600 dark:text-neutral-300"
+            className="glass-icon-btn flex h-9 w-9 items-center justify-center text-lg leading-none text-stone-600 dark:text-stone-300"
           >
             ×
           </button>
         </div>
 
-        {loading && <p className="mt-4 text-neutral-500 dark:text-neutral-400">Loading…</p>}
+        {loading && <p className="mt-4 text-stone-500 dark:text-stone-400">Loading…</p>}
         {error && (
           <p className="mt-4 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
             {error}
@@ -80,14 +80,14 @@ export default function DictionaryModal({
             <p className="text-base leading-relaxed">{result.definition}</p>
             {result.synonyms.length > 0 && (
               <div>
-                <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">
+                <p className="text-sm font-semibold text-stone-500 dark:text-stone-400">
                   Similar words
                 </p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {result.synonyms.map((s) => (
                     <span
                       key={s}
-                      className="chip-glass px-2.5 py-1 text-sm text-emerald-800 dark:text-emerald-200"
+                      className="chip-glass px-2.5 py-1 text-sm text-orange-800 dark:text-orange-200"
                     >
                       {s}
                     </span>
@@ -97,10 +97,10 @@ export default function DictionaryModal({
             )}
             {result.example && (
               <div>
-                <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">
+                <p className="text-sm font-semibold text-stone-500 dark:text-stone-400">
                   Example
                 </p>
-                <p className="mt-0.5 italic text-neutral-700 dark:text-neutral-200">
+                <p className="mt-0.5 italic text-stone-700 dark:text-stone-200">
                   “{result.example}”
                 </p>
               </div>

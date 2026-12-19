@@ -33,11 +33,11 @@ export default function InfoNote({
   const toneClass =
     tone === "amber"
       ? "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-      : "bg-neutral-50 text-neutral-600 dark:bg-neutral-800/60 dark:text-neutral-300";
+      : "bg-stone-50 text-stone-600 dark:bg-stone-800/60 dark:text-stone-300";
   const buttonClass =
     tone === "amber"
       ? "border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-900"
-      : "border-neutral-300 text-neutral-500 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800";
+      : "border-stone-300 text-stone-500 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800";
 
   if (!expanded) {
     return (
