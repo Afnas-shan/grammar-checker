@@ -1,8 +1,17 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f4f7f4;
   --foreground: #14201a;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0c1210;
+  --foreground: #e7ede9;
+  color-scheme: dark;
 }
 
 body {
@@ -18,10 +27,18 @@ body {
     Arial,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 textarea,
 input,
 select {
   font-size: 16px; /* stops iPhone Safari zooming in on focus */
+}
+
+.dark textarea::placeholder,
+.dark input::placeholder {
+  color: #737373;
 }

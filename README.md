@@ -41,6 +41,8 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 ## Features
 
+- 🌙 **Dark mode** — tap the theme button in the header to switch between System, Light, and Dark. Your choice is saved in your browser, and System follows your phone/computer setting.
+
 **Check tab**
 - Grammar, spelling, punctuation, clarity, vocabulary, and sentence-structure fixes
 - Every fix explained in simple words
@@ -209,7 +211,8 @@ grammar-checker/
 │   │   ├── KeyBanner.tsx       # "Add your key" first-run prompt
 │   │   ├── ScoreBars.tsx       # Score display
 │   │   ├── DictionaryModal.tsx # Tap-a-word dictionary
-│   │   └── CopyButton.tsx      # Copy to clipboard button
+│   │   ├── CopyButton.tsx      # Copy to clipboard button
+│   │   └── ThemeToggle.tsx     # Light / Dark / System theme button
 │   └── lib/
 │       ├── ai.ts               # Server-side AI calls (visitor's key, never stored)
 │       ├── protection.ts       # Per-IP rate limiting

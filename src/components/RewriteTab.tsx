@@ -155,14 +155,14 @@ export default function RewriteTab({
   }
 
   const labelClass =
-    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500";
+    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
 
   return (
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
-      <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
         <div
-          className="grid grid-cols-2 gap-1 rounded-full bg-neutral-100 p-1"
+          className="grid grid-cols-2 gap-1 rounded-full bg-neutral-100 dark:bg-neutral-800 p-1"
           role="tablist"
           aria-label="Rewrite or translate"
         >
@@ -181,7 +181,7 @@ export default function RewriteTab({
               className={`rounded-full px-3 py-2.5 text-sm font-semibold transition ${
                 segment === key
                   ? "bg-emerald-600 text-white"
-                  : "text-neutral-600 hover:bg-white"
+                  : "text-neutral-600 dark:text-neutral-300 hover:bg-white dark:hover:bg-neutral-900"
               }`}
             >
               {label}
@@ -201,10 +201,10 @@ export default function RewriteTab({
                 ? "Type or paste text, then tap a style below…"
                 : "Type or paste text to translate…"
             }
-            className="w-full resize-y rounded-2xl border border-neutral-300 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
           />
         </label>
-        <p className="mt-1 text-xs text-neutral-400">
+        <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
           {inputStats.words} words · {inputStats.characters} characters
         </p>
 
@@ -222,7 +222,7 @@ export default function RewriteTab({
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     mode === m && result
                       ? "bg-emerald-600 text-white"
-                      : "bg-neutral-100 text-neutral-700 hover:bg-emerald-50 hover:text-emerald-700"
+                      : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-emerald-50 dark:hover:bg-emerald-950 hover:text-emerald-700 dark:hover:text-emerald-300"
                   }`}
                 >
                   {m}
@@ -237,7 +237,7 @@ export default function RewriteTab({
               <select
                 value={targetLanguage}
                 onChange={(e) => setTargetLanguage(e.target.value)}
-                className="w-full rounded-2xl border border-neutral-300 bg-white p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                className="w-full rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
               >
                 {LANGUAGES.map((language) => (
                   <option key={language} value={language}>
@@ -258,33 +258,33 @@ export default function RewriteTab({
         )}
 
         {loading && segment === "rewrite" && (
-          <p className="mt-3 text-sm text-neutral-500">Rewriting…</p>
+          <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">Rewriting…</p>
         )}
         {!hasKey && (
-          <p className="mt-2 text-sm text-neutral-500">
+          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
             Add your AI key in Settings to use this.
           </p>
         )}
         {error && (
-          <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="mt-3 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
             {error}
           </p>
         )}
       </section>
 
       {result && (
-        <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-400">
+            <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
               {segment === "translate" ? "Translation" : "Rewritten"} ·{" "}
               {resultLabel}
               {detectedLanguage ? ` · from ${detectedLanguage}` : ""}
             </h3>
-            <span className="text-xs text-neutral-400">
+            <span className="text-xs text-neutral-400 dark:text-neutral-500">
               {inputStats.words} → {resultStats.words} words
             </span>
           </div>
-          <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 leading-relaxed">
+          <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-emerald-100 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/50 p-4 leading-relaxed">
             {result}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -303,7 +303,7 @@ export default function RewriteTab({
                   ? runTranslate()
                   : runRewrite(mode))
               }
-              className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               ↻ Regenerate
             </button>

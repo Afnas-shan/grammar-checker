@@ -134,22 +134,22 @@ export default function SettingsTab({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+    "w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
   const labelClass =
-    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500";
+    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
 
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold">Your AI key</h2>
-        <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+        <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
           This app is free and open source. The site owner provides{" "}
           <strong>no API key</strong> — each person uses their own key, so
           each person pays only for their own use (a small model costs very
           little).
         </p>
-        <p className="mt-2 rounded-2xl bg-emerald-50 p-3 text-sm leading-relaxed text-emerald-900">
+        <p className="mt-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950 p-3 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
           Your key is saved <strong>only in this browser</strong> on this
           device. When you tap Check, it is sent through this site&apos;s
           server to your AI provider to do the check. This app&apos;s code
@@ -187,7 +187,7 @@ export default function SettingsTab({
               className={inputClass}
             />
             {activePreset && (
-              <span className="mt-1 block text-xs text-neutral-400">
+              <span className="mt-1 block text-xs text-neutral-400 dark:text-neutral-500">
                 {activePreset.keyHint}
               </span>
             )}
@@ -244,14 +244,14 @@ export default function SettingsTab({
             type="button"
             onClick={() => void handleTest()}
             disabled={testing}
-            className="rounded-full border border-emerald-600 px-5 py-2.5 font-semibold text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
+            className="rounded-full border border-emerald-600 px-5 py-2.5 font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950 disabled:opacity-60"
           >
             {testing ? "Testing…" : "Test connection"}
           </button>
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-full border border-red-200 px-5 py-2.5 font-semibold text-red-600 transition hover:bg-red-50"
+            className="rounded-full border border-red-200 dark:border-red-900 px-5 py-2.5 font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950"
           >
             Clear key
           </button>
@@ -261,8 +261,8 @@ export default function SettingsTab({
           <p
             className={`mt-3 rounded-xl p-3 text-sm ${
               testResult.ok
-                ? "bg-emerald-50 text-emerald-800"
-                : "bg-red-50 text-red-700"
+                ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200"
+                : "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300"
             }`}
           >
             {testResult.message}
@@ -270,9 +270,9 @@ export default function SettingsTab({
         )}
       </section>
 
-      <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
         <h3 className="font-bold">How to get a key</h3>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-neutral-600">
+        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
           <li>
             <strong>OpenAI:</strong> go to platform.openai.com, add a small
             amount of credit, then create a key under “API keys”.

@@ -47,14 +47,14 @@ export default function DictionaryModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl"
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white dark:bg-neutral-900 p-5 shadow-xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-2xl font-bold">{result?.word ?? word}</h3>
             {result && (
-              <p className="text-sm italic text-emerald-700">
+              <p className="text-sm italic text-emerald-700 dark:text-emerald-300">
                 {result.partOfSpeech}
               </p>
             )}
@@ -63,15 +63,15 @@ export default function DictionaryModal({
             type="button"
             onClick={onClose}
             aria-label="Close dictionary"
-            className="rounded-full bg-neutral-100 px-3 py-1 text-lg leading-none text-neutral-600 hover:bg-neutral-200"
+            className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-lg leading-none text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700"
           >
             ×
           </button>
         </div>
 
-        {loading && <p className="mt-4 text-neutral-500">Loading…</p>}
+        {loading && <p className="mt-4 text-neutral-500 dark:text-neutral-400">Loading…</p>}
         {error && (
-          <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="mt-4 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
             {error}
           </p>
         )}
@@ -80,14 +80,14 @@ export default function DictionaryModal({
             <p className="text-base leading-relaxed">{result.definition}</p>
             {result.synonyms.length > 0 && (
               <div>
-                <p className="text-sm font-semibold text-neutral-500">
+                <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">
                   Similar words
                 </p>
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {result.synonyms.map((s) => (
                     <span
                       key={s}
-                      className="rounded-full bg-emerald-50 px-2.5 py-1 text-sm text-emerald-800"
+                      className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 text-sm text-emerald-800 dark:text-emerald-200"
                     >
                       {s}
                     </span>
@@ -97,10 +97,10 @@ export default function DictionaryModal({
             )}
             {result.example && (
               <div>
-                <p className="text-sm font-semibold text-neutral-500">
+                <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">
                   Example
                 </p>
-                <p className="mt-0.5 italic text-neutral-700">
+                <p className="mt-0.5 italic text-neutral-700 dark:text-neutral-200">
                   “{result.example}”
                 </p>
               </div>

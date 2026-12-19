@@ -81,16 +81,16 @@ export default function EmailTab({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+    "w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
   const labelClass =
-    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500";
+    "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
 
   return (
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
-      <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
         <h2 className="text-lg font-bold">Write a professional email</h2>
-        <p className="mt-1 text-sm text-neutral-500">
+        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
           Write your idea in simple words. The AI will make it professional.
         </p>
 
@@ -147,7 +147,7 @@ export default function EmailTab({
             rows={5}
             maxLength={4000}
             placeholder="e.g. I want one day off next Friday because I have a doctor appointment. I will finish my work before."
-            className="w-full resize-y rounded-2xl border border-neutral-300 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
           />
         </label>
 
@@ -161,19 +161,19 @@ export default function EmailTab({
         </button>
 
         {error && (
-          <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          <p className="mt-3 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
             {error}
           </p>
         )}
       </section>
 
       {result && (
-        <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
           <p className={labelClass}>Subject</p>
           <p className="text-lg font-bold">{subject}</p>
           {result.alternativeSubjects.length > 0 && (
             <div className="mt-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+              <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
                 Other subject ideas — tap to use
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -187,7 +187,7 @@ export default function EmailTab({
                       className={`rounded-full px-3 py-1.5 text-sm transition ${
                         subject === s
                           ? "bg-emerald-600 font-semibold text-white"
-                          : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                          : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700"
                       }`}
                     >
                       {s}
@@ -197,7 +197,7 @@ export default function EmailTab({
             </div>
           )}
 
-          <hr className="my-4 border-neutral-100" />
+          <hr className="my-4 border-neutral-100 dark:border-neutral-800" />
           <p className="whitespace-pre-wrap leading-relaxed">{result.body}</p>
 
           <div className="mt-4 flex flex-wrap gap-2">

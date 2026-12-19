@@ -7,6 +7,7 @@ import EmailTab from "@/components/EmailTab";
 import RewriteTab from "@/components/RewriteTab";
 import SavedTab from "@/components/SavedTab";
 import SettingsTab from "@/components/SettingsTab";
+import ThemeToggle from "@/components/ThemeToggle";
 import {
   loadChecks,
   loadDetects,
@@ -99,24 +100,25 @@ export default function Home() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
-      <header className="mb-4 flex items-center gap-3 px-1">
+      <header className="mb-4 flex items-start gap-3 px-1">
         <div
           aria-hidden="true"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-xl font-bold text-white"
         >
           G
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold leading-tight">Grammar Checker</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
             Fix your writing, rewrite and translate, write professional emails, and estimate AI text — in any language.
             Free and open source — bring your own AI key.
           </p>
         </div>
+        <ThemeToggle />
       </header>
 
       <nav
-        className="mb-4 grid grid-cols-6 gap-0.5 sm:gap-1 rounded-full bg-white p-1 shadow-sm"
+        className="mb-4 grid grid-cols-6 gap-0.5 sm:gap-1 rounded-full bg-white dark:bg-neutral-900 p-1 shadow-sm"
         aria-label="Main tabs"
       >
         {TABS.map(([key, label]) => (
@@ -128,7 +130,7 @@ export default function Home() {
             className={`rounded-full px-0.5 py-2.5 text-[11px] font-semibold transition sm:px-2 sm:text-sm ${
               tab === key
                 ? "bg-emerald-600 text-white"
-                : "text-neutral-600 hover:bg-neutral-100"
+                : "text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             }`}
           >
             {label}
@@ -244,7 +246,7 @@ export default function Home() {
         <SettingsTab onSettingsChange={setHasKey} />
       </div>
 
-      <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400">
+      <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
         Bring your own AI key: it is saved only in this browser and sent to
         your AI provider through this site&apos;s server when you tap Check.
         Saved items stay in this browser.
