@@ -2,23 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react";
 import CheckTab from "@/components/CheckTab";
+import DetectTab from "@/components/DetectTab";
 import EmailTab from "@/components/EmailTab";
 import SavedTab from "@/components/SavedTab";
 import SettingsTab from "@/components/SettingsTab";
 import {
   loadChecks,
+  loadDetects,
   loadEmails,
   loadSettings,
   saveChecks,
+  saveDetects,
   saveEmails,
 } from "@/lib/storage";
-import type { SavedCheck, SavedEmail } from "@/lib/types";
+import type { SavedCheck, SavedDetect, SavedEmail } from "@/lib/types";
 
-type Tab = "check" | "email" | "saved" | "settings";
+type Tab = "check" | "email" | "detect" | "saved" | "settings";
 
 const TABS: Array<[Tab, string]> = [
   ["check", "Check"],
   ["email", "Email"],
+  ["detect", "AI Detect"],
   ["saved", "Saved"],
   ["settings", "Settings"],
 ];
@@ -27,6 +31,7 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>("check");
   const [checks, setChecks] = useState<SavedCheck[]>([]);
   const [emails, setEmails] = useState<SavedEmail[]>([]);
+  const [detects, setDetects] = useState<SavedDetect[]>([]);
   const [hasKey, setHasKey] = useState(false);
   const [restoreCheck, setRestoreCheck] = useState<{
     check: SavedCheck;
@@ -36,12 +41,17 @@ export default function Home() {
     email: SavedEmail;
     nonce: number;
   } | null>(null);
+  const [restoreDetect, setRestoreDetect] = useState<{
+    detect: SavedDetect;
+    nonce: number;
+  } | null>(null);
 
   useEffect(() => {
     // Browser-only storage can only be read after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setChecks(loadChecks());
     setEmails(loadEmails());
+    setDetects(loadDetects());
     setHasKey(Boolean(loadSettings().apiKey));
   }, []);
 
@@ -61,6 +71,14 @@ export default function Home() {
     });
   }, []);
 
+  const handleSaveDetect = useCallback((detect: SavedDetect) => {
+    setDetects((prev) => {
+      const next = [detect, ...prev].slice(0, 50);
+      saveDetects(next);
+      return next;
+    });
+  }, []);
+
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
       <header className="mb-4 flex items-center gap-3 px-1">
@@ -73,14 +91,14 @@ export default function Home() {
         <div>
           <h1 className="text-xl font-bold leading-tight">Grammar Checker</h1>
           <p className="text-sm text-neutral-500">
-            Fix your writing and write professional emails, in any language.
+            Fix your writing, write professional emails, and estimate AI text — in any language.
             Free and open source — bring your own AI key.
           </p>
         </div>
       </header>
 
       <nav
-        className="mb-4 grid grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-sm"
+        className="mb-4 grid grid-cols-5 gap-1 rounded-full bg-white p-1 shadow-sm"
         aria-label="Main tabs"
       >
         {TABS.map(([key, label]) => (
@@ -89,7 +107,7 @@ export default function Home() {
             type="button"
             onClick={() => setTab(key)}
             aria-current={tab === key ? "page" : undefined}
-            className={`rounded-full px-2 py-2.5 text-sm font-semibold transition ${
+            className={`rounded-full px-1 py-2.5 text-xs font-semibold transition sm:px-2 sm:text-sm ${
               tab === key
                 ? "bg-emerald-600 text-white"
                 : "text-neutral-600 hover:bg-neutral-100"
@@ -124,10 +142,20 @@ export default function Home() {
           onOpenSettings={() => setTab("settings")}
         />
       </div>
+      <div className={tab === "detect" ? "" : "hidden"}>
+        <DetectTab
+          key={restoreDetect ? `detect-${restoreDetect.nonce}` : "detect"}
+          onSave={handleSaveDetect}
+          restore={restoreDetect}
+          hasKey={hasKey}
+          onOpenSettings={() => setTab("settings")}
+        />
+      </div>
       <div className={tab === "saved" ? "" : "hidden"}>
         <SavedTab
           checks={checks}
           emails={emails}
+          detects={detects}
           onRestoreCheck={(check) => {
             setRestoreCheck({ check, nonce: Date.now() });
             setTab("check");
@@ -135,6 +163,10 @@ export default function Home() {
           onRestoreEmail={(email) => {
             setRestoreEmail({ email, nonce: Date.now() });
             setTab("email");
+          }}
+          onRestoreDetect={(detect) => {
+            setRestoreDetect({ detect, nonce: Date.now() });
+            setTab("detect");
           }}
           onDeleteCheck={(id) => {
             setChecks((prev) => {
@@ -150,11 +182,20 @@ export default function Home() {
               return next;
             });
           }}
+          onDeleteDetect={(id) => {
+            setDetects((prev) => {
+              const next = prev.filter((d) => d.id !== id);
+              saveDetects(next);
+              return next;
+            });
+          }}
           onClearAll={() => {
             setChecks([]);
             setEmails([]);
+            setDetects([]);
             saveChecks([]);
             saveEmails([]);
+            saveDetects([]);
           }}
         />
       </div>

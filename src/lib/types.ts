@@ -57,6 +57,34 @@ export interface SavedEmail {
   result: EmailResult;
 }
 
+export interface DetectSignal {
+  name: string;
+  leans: string; // "AI" | "Human" | "Neutral"
+  observation: string;
+}
+
+export interface DetectParagraph {
+  index: number;
+  aiProbability: number;
+  note: string;
+}
+
+export interface DetectResult {
+  aiProbability: number; // 0-100, an estimate only — never proof
+  verdict: string; // "Likely human" | "Mixed / not sure" | "Likely AI"
+  confidence: string; // "Low" | "Medium" | "High"
+  summary: string;
+  signals: DetectSignal[];
+  paragraphs: DetectParagraph[];
+}
+
+export interface SavedDetect {
+  id: string;
+  createdAt: number;
+  text: string;
+  result: DetectResult;
+}
+
 export interface DefinitionResult {
   word: string;
   partOfSpeech: string;

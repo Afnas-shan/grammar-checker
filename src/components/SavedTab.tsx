@@ -1,6 +1,6 @@
 "use client";
 
-import type { SavedCheck, SavedEmail } from "@/lib/types";
+import type { SavedCheck, SavedDetect, SavedEmail } from "@/lib/types";
 
 function formatDate(timestamp: number): string {
   return new Date(timestamp).toLocaleString(undefined, {
@@ -19,21 +19,28 @@ function preview(text: string, max = 140): string {
 export default function SavedTab({
   checks,
   emails,
+  detects,
   onRestoreCheck,
   onRestoreEmail,
+  onRestoreDetect,
   onDeleteCheck,
   onDeleteEmail,
+  onDeleteDetect,
   onClearAll,
 }: {
   checks: SavedCheck[];
   emails: SavedEmail[];
+  detects: SavedDetect[];
   onRestoreCheck: (check: SavedCheck) => void;
   onRestoreEmail: (email: SavedEmail) => void;
+  onRestoreDetect: (detect: SavedDetect) => void;
   onDeleteCheck: (id: string) => void;
   onDeleteEmail: (id: string) => void;
+  onDeleteDetect: (id: string) => void;
   onClearAll: () => void;
 }) {
-  const empty = checks.length === 0 && emails.length === 0;
+  const empty =
+    checks.length === 0 && emails.length === 0 && detects.length === 0;
 
   return (
     <div className="space-y-4">
@@ -56,7 +63,7 @@ export default function SavedTab({
 
         {empty && (
           <p className="mt-4 text-neutral-600">
-            Nothing saved yet. Check some text or write an email, and it will
+            Nothing saved yet. Check some text, write an email, or run an AI detection, and it will
             appear here.
           </p>
         )}
@@ -135,6 +142,47 @@ export default function SavedTab({
                       type="button"
                       onClick={() => onDeleteEmail(email.id)}
                       aria-label="Delete this email"
+                      className="shrink-0 rounded-full bg-white px-2.5 py-1 text-sm text-red-500 shadow-sm transition hover:bg-red-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {detects.length > 0 && (
+          <>
+            <h3 className="mt-5 text-sm font-bold uppercase tracking-wide text-neutral-400">
+              AI detections (estimates)
+            </h3>
+            <ul className="mt-2 space-y-2">
+              {detects.map((detect) => (
+                <li
+                  key={detect.id}
+                  className="rounded-2xl border border-neutral-100 bg-neutral-50 p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onRestoreDetect(detect)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="block truncate font-medium">
+                        {preview(detect.text)}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-neutral-400">
+                        {formatDate(detect.createdAt)} ·{" "}
+                        {detect.result.aiProbability}% likely AI ·{" "}
+                        {detect.result.verdict} · Confidence:{" "}
+                        {detect.result.confidence}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteDetect(detect.id)}
+                      aria-label="Delete this detection"
                       className="shrink-0 rounded-full bg-white px-2.5 py-1 text-sm text-red-500 shadow-sm transition hover:bg-red-50"
                     >
                       Delete

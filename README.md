@@ -22,7 +22,7 @@
 
 Writing clearly matters. But fixing your grammar shouldn't mean paying for a premium subscription every month, or giving your text and your money to a big company.
 
-**Grammar Checker** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
+**Grammar Checker** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, estimates whether a text was written by AI or a human, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
 
 > **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in the Settings tab. Anyone can fork this repo, deploy it, and use it with their own key.
 
@@ -35,6 +35,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 🌍 **Any language** — check and rewrite text in English or any other language the AI model supports.
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
 - ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
+- 🤖 **AI or Human? estimate** — paste a text and get a percentage estimate with the signs explained in simple words. It is only an estimate, never proof (see below).
 - 🛠️ **Yours to change** — MIT licensed. Fork it, deploy it, make it your own.
 
 ## Features
@@ -55,12 +56,18 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Get a professional email with a subject line, plus other subject ideas
 - Copy the full email, subject, or body
 
+**AI Detect tab ("AI or Human?")**
+- Paste a text and get an estimate: percentage likely AI, a verdict (Likely human / Mixed / Likely AI), and a confidence level
+- The signs it noticed, explained in simple words (each one leans AI, Human, or Neutral)
+- Paragraph-by-paragraph percentages for longer texts
+- ⚠️ **Honest warning:** this is only an **estimate**, not proof. AI detectors are often wrong — human writing can look like AI, and AI writing can look human. Never use the result alone to accuse or punish anyone at school or work. Longer text (100+ words) gives a better estimate than short text.
+
 **Settings tab**
 - Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider), and pick a model
 - Save, clear, and test your connection
 
 **Saved tab**
-- Past checks and emails are saved in your browser (localStorage)
+- Past checks, emails, and AI detections are saved in your browser (localStorage)
 - Open them again, delete one, or clear all
 - Nothing is saved on a server. There is no database and no login.
 
@@ -174,17 +181,19 @@ Every time you push new code to GitHub, Vercel updates the site automatically.
 grammar-checker/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx            # Main page with the four tabs
+│   │   ├── page.tsx            # Main page with the five tabs
 │   │   ├── layout.tsx          # Page title and layout
 │   │   ├── globals.css         # Global styles (Tailwind)
 │   │   └── api/
 │   │       ├── check/route.ts  # AI grammar check
 │   │       ├── email/route.ts  # AI email writer
 │   │       ├── define/route.ts # AI dictionary
+│   │       ├── detect/route.ts # AI-or-human estimate
 │   │       └── test/route.ts   # Test visitor's API key
 │   ├── components/
 │   │   ├── CheckTab.tsx        # Check tab UI
 │   │   ├── EmailTab.tsx        # Write email tab UI
+│   │   ├── DetectTab.tsx       # AI-or-human estimate tab UI
 │   │   ├── SavedTab.tsx        # Saved history UI
 │   │   ├── SettingsTab.tsx     # Bring-your-own-key settings
 │   │   ├── KeyBanner.tsx       # "Add your key" first-run prompt
