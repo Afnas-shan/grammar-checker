@@ -4,9 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ClearButton from "./ClearButton";
 import CopyButton from "./CopyButton";
 import DictionaryModal from "./DictionaryModal";
-import KeyBanner from "./KeyBanner";
 import ScoreBars from "./ScoreBars";
-import { newId, postJson } from "@/lib/api-client";
+import { newId, postJson, streamText } from "@/lib/api-client";
+import {
+  CONTEXT_HINTS,
+  detectWritingContext,
+  runBasicCheck,
+} from "@/lib/basic-check";
 import { formatReadingTime, getTextStats } from "@/lib/stats";
 import type { CheckResult, SavedCheck, WritingGoals } from "@/lib/types";
 
@@ -61,16 +65,41 @@ export default function CheckTab({
   const [error, setError] = useState("");
   const [autoCheck, setAutoCheck] = useState(false);
   const [dictWord, setDictWord] = useState<string | null>(null);
+  const [continuation, setContinuation] = useState("");
+  const [completing, setCompleting] = useState(false);
+  const [completeSeconds, setCompleteSeconds] = useState(0);
   const lastCheckedRef = useRef(restore?.check.text ?? incomingText ?? "");
   const requestRef = useRef(0);
+  const completeAbortRef = useRef<AbortController | null>(null);
 
   const stats = useMemo(() => getTextStats(text), [text]);
+  const context = useMemo(
+    () => (stats.words >= 3 ? detectWritingContext(text) : null),
+    [text, stats.words],
+  );
+
+  // Elapsed timer while the AI is continuing the writing.
+  useEffect(() => {
+    if (!completing) return;
+    const started = Date.now();
+    const timer = setInterval(
+      () => setCompleteSeconds(Math.floor((Date.now() - started) / 1000)),
+      500,
+    );
+    return () => clearInterval(timer);
+  }, [completing]);
 
   const runCheck = useCallback(
     async (textToCheck: string, goalsToUse: WritingGoals) => {
       const trimmed = textToCheck.trim();
       if (!trimmed) {
         setError("Please write or paste some text first.");
+        return;
+      }
+      if (!hasKey) {
+        setError(
+          "AI check needs your free AI key in Settings. The Free basic check works now, with no key.",
+        );
         return;
       }
       const requestId = ++requestRef.current;
@@ -80,6 +109,7 @@ export default function CheckTab({
         const data = await postJson<CheckResult>("/api/check", {
           text: textToCheck,
           goals: goalsToUse,
+          context: detectWritingContext(textToCheck),
         });
         if (requestRef.current !== requestId) return;
         lastCheckedRef.current = textToCheck;
@@ -101,24 +131,106 @@ export default function CheckTab({
         if (requestRef.current === requestId) setLoading(false);
       }
     },
-    [onSave],
+    [onSave, hasKey],
   );
+
+  // Free basic check: instant, on-device, no API key or limit.
+  function runFreeBasicCheck() {
+    if (!text.trim()) {
+      setError("Please write or paste some text first.");
+      return;
+    }
+    requestRef.current++;
+    setLoading(false);
+    setError("");
+    const outcome = runBasicCheck(text);
+    lastCheckedRef.current = text;
+    setResult(outcome.result);
+    setView("corrected");
+    onSave({
+      id: newId(),
+      createdAt: Date.now(),
+      text,
+      goals,
+      result: outcome.result,
+    });
+  }
+
+  // Continue writing: AI autocomplete, streamed as it is written.
+  async function runContinue() {
+    if (!text.trim()) {
+      setError("Write a few words first, then tap Continue.");
+      return;
+    }
+    if (!hasKey) {
+      setError(
+        "Continue writing needs your free AI key in Settings. The Free basic check works now, with no key.",
+      );
+      return;
+    }
+    completeAbortRef.current?.abort();
+    const abort = new AbortController();
+    completeAbortRef.current = abort;
+    setCompleteSeconds(0);
+    setCompleting(true);
+    setContinuation("");
+    setError("");
+    try {
+      const full = await streamText(
+        "/api/complete",
+        { text, context: context ?? detectWritingContext(text) },
+        {
+          signal: abort.signal,
+          onDelta: (delta) =>
+            setContinuation((prev) => (prev + delta).slice(0, 6000)),
+        },
+      );
+      if (!abort.signal.aborted) setContinuation(full);
+    } catch (err) {
+      if (abort.signal.aborted) return;
+      setError(
+        err instanceof Error ? err.message : "Something went wrong.",
+      );
+    } finally {
+      if (completeAbortRef.current === abort) {
+        completeAbortRef.current = null;
+        setCompleting(false);
+      }
+    }
+  }
+
+  function insertContinuation() {
+    const addition = continuation.trim();
+    if (!addition) return;
+    setText((prev) => {
+      if (!prev) return addition;
+      if (/[\s]$/.test(prev) || /^[,.!?;:]/.test(addition)) {
+        return prev + addition;
+      }
+      return `${prev} ${addition}`;
+    });
+    setContinuation("");
+  }
 
   // Auto-check: wait until the user stops typing.
   useEffect(() => {
-    if (!autoCheck) return;
+    if (!autoCheck || !hasKey) return;
     if (!text.trim() || text === lastCheckedRef.current) return;
     const timer = setTimeout(() => {
       void runCheck(text, goals);
     }, 1800);
     return () => clearTimeout(timer);
-  }, [autoCheck, text, goals, runCheck]);
+  }, [autoCheck, hasKey, text, goals, runCheck]);
 
   // One-tap fresh start: clears text/result/error and ignores any
   // in-flight check. Writing goals and auto-check preference are kept,
   // and saved history is never touched.
   function clearAll() {
     requestRef.current++;
+    completeAbortRef.current?.abort();
+    completeAbortRef.current = null;
+    setCompleting(false);
+    setContinuation("");
     setLoading(false);
     setText("");
     setResult(null);
@@ -127,7 +239,7 @@ export default function CheckTab({
     setDictWord(null);
     lastCheckedRef.current = "";
   }
-  const hasContent = Boolean(text || result || error || loading);
+  const hasContent = Boolean(text || result || error || loading || continuation || completing);
 
   const displayedText = result
     ? view === "corrected"
@@ -165,7 +277,26 @@ export default function CheckTab({
 
   return (
     <div className="space-y-4">
-      {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
+      {!hasKey && (
+        <section className="rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950 p-4 shadow-sm sm:p-5">
+          <h2 className="font-bold text-emerald-900 dark:text-emerald-100">
+            Free basic check works now — no key needed
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
+            Tap <strong>Free basic check</strong> for instant spelling and
+            grammar fixes on your phone. For deep AI corrections and
+            Continue writing, add a free AI key (Gemini, Groq or
+            OpenRouter) in Settings — it stays in this browser only.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="mt-3 rounded-full bg-emerald-600 px-5 py-2.5 font-semibold text-white transition hover:bg-emerald-700"
+          >
+            Open Settings
+          </button>
+        </section>
+      )}
       <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
         <div className="grid grid-cols-3 gap-2">
           <label className="block">
@@ -233,6 +364,14 @@ export default function CheckTab({
             {stats.words} words · {stats.sentences} sentences ·{" "}
             {stats.characters} characters
           </span>
+          {context && (
+            <span
+              className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
+              title={CONTEXT_HINTS[context]}
+            >
+              {context} writing
+            </span>
+          )}
           <label className="ml-auto flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
@@ -247,11 +386,34 @@ export default function CheckTab({
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={runFreeBasicCheck}
+            className={
+              hasKey
+                ? "flex-1 rounded-full border border-emerald-600 px-5 py-3 font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950 sm:flex-none"
+                : "flex-1 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700 sm:flex-none"
+            }
+          >
+            Free basic check
+          </button>
+          <button
+            type="button"
             onClick={() => void runCheck(text, goals)}
             disabled={loading}
-            className="flex-1 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            className={
+              hasKey
+                ? "flex-1 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+                : "flex-1 rounded-full border border-neutral-300 dark:border-neutral-700 px-5 py-3 font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            }
           >
-            {loading ? "Checking…" : "Check my text"}
+            {loading ? "AI checking…" : hasKey ? "✨ AI check" : "AI check (needs key)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void runContinue()}
+            disabled={completing}
+            className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {completing ? "Writing…" : "✨ Continue"}
           </button>
           <button
             type="button"
@@ -262,6 +424,10 @@ export default function CheckTab({
           </button>
           <ClearButton onClick={clearAll} disabled={!hasContent} />
         </div>
+        <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+          Free basic check is instant, on your phone, no key or limit.
+          AI check and Continue use your own key for deep corrections.
+        </p>
 
         {error && (
           <p className="mt-3 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
@@ -270,11 +436,73 @@ export default function CheckTab({
         )}
       </section>
 
+      {(continuation || completing) && (
+        <section className="rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+            ✨ Continue writing
+            {completing && (
+              <span className="ml-2 font-medium normal-case text-neutral-400 dark:text-neutral-500">
+                Writing… {completeSeconds}s
+              </span>
+            )}
+          </h2>
+          {completing && (
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
+              <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-500" />
+            </div>
+          )}
+          <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
+            {continuation}
+            {completing && <span className="animate-pulse">▍</span>}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={insertContinuation}
+              disabled={completing || !continuation.trim()}
+              className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Insert
+            </button>
+            <CopyButton text={continuation.trim()} label="Copy" />
+            <button
+              type="button"
+              onClick={() => void runContinue()}
+              disabled={completing}
+              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              ↻ Regenerate
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                completeAbortRef.current?.abort();
+                setCompleting(false);
+                setContinuation("");
+              }}
+              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
+            >
+              Discard
+            </button>
+          </div>
+        </section>
+      )}
+
       {result && (
         <>
           <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
             <ScoreBars scores={result.scores} />
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
+              <span className="rounded-full bg-emerald-600 px-3 py-1 font-semibold text-white">
+                {result.source === "basic"
+                  ? "Free basic check · on your phone"
+                  : "✨ AI check"}
+              </span>
+              {result.context && (
+                <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-neutral-700 dark:text-neutral-200">
+                  {result.context} writing
+                </span>
+              )}
               <span className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 font-medium text-emerald-800 dark:text-emerald-200">
                 Tone: {result.tone}
               </span>
@@ -290,6 +518,13 @@ export default function CheckTab({
                 Reading time: {formatReadingTime(stats.readingTimeSeconds)}
               </span>
             </div>
+            {result.source === "basic" && (
+              <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+                Basic check catches everyday spelling and grammar mistakes
+                for free. Add a free AI key in Settings for deep,
+                context-aware corrections.
+              </p>
+            )}
           </section>
 
           <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
@@ -316,7 +551,9 @@ export default function CheckTab({
               {renderClickableText(displayedText)}
             </p>
             <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
-              Tip: tap any word to see its meaning.
+              {hasKey
+                ? "Tip: tap any word to see its meaning."
+                : "Tip: dictionary meanings need a free AI key in Settings."}
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">

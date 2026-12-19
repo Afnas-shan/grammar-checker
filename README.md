@@ -28,12 +28,15 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 > **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in Settings (the gear icon at the top, next to the theme button). Anyone can fork this repo, deploy it, and use it with their own key.
 
-👉 **Try it now:** the official live website is **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)** — open it, add your own AI key in Settings, and start checking.
+👉 **Try it now:** the official live website is **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)** — open it and tap **Free basic check** straight away (no key needed), or add your own AI key in Settings for deep AI corrections.
 
 ## ✨ Why Bayanly?
 
 - 🔒 **Private by design** — your history and your API key stay in **your browser**. There is no database, no login, and nothing is saved on a server.
 - 💸 **Free to host, free to share** — bring-your-own-key means visitors pay only for their own use. The owner can make the site public with zero risk to their API credit.
+- 🆓 **Free basic check, no key needed** — an on-device rule engine fixes everyday spelling, spacing, capitalisation and common grammar mistakes instantly, with no API key, no limit and no setup. Perfect for sharing with friends and family; add a free AI key only when you want deep corrections.
+- 🧭 **Context-aware** — Bayanly detects Email / Formal / Casual / Technical / Social writing and adjusts strictness: slang is fine in a chat, formal email is checked strictly, code terms are respected.
+- ✨ **Continue writing** — tap Continue and the AI carries on your text in the same language and style, streaming in as it writes; Insert, copy, regenerate or discard.
 - 🌍 **Any language** — check and rewrite text in English or any other language the AI model supports.
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
 - ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line; the email appears as it is written, with progress and a Cancel button.
@@ -48,7 +51,10 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 🗑️ **Clear button on every tab** — one tap empties the current inputs and result so you can start fresh (no backspacing everything); your saved history is kept.
 
 **Check tab**
-- Grammar, spelling, punctuation, clarity, vocabulary, and sentence-structure fixes
+- **Free basic check** (no API key): instant on-device fixes for common misspellings, missing apostrophes, spacing, capitalisation, a/an, repeated words and common grammar patterns (could of → could have, more better → better, they was → they were…), plus style suggestions for passive voice, weak words and very long sentences. Casual/social text is checked gently — chat shorthand is left alone
+- **✨ AI check** (your own key): deep grammar, spelling, punctuation, clarity, vocabulary, and sentence-structure fixes
+- **Context badge**: detected Email / Formal / Casual / Technical / Social writing, passed to the AI so strictness and tone adapt
+- **✨ Continue**: AI autocomplete that continues your text (1–3 sentences, same language/style), streamed with progress; Insert / Copy / Regenerate / Discard
 - Every fix explained in simple words
 - Tone detection (Friendly, Formal, Frustrated, …)
 - Formal / Friendly / Concise rewrites
@@ -227,7 +233,8 @@ grammar-checker/
 │   │   ├── manifest.ts         # Installable web-app manifest
 │   │   ├── globals.css         # Global styles (Tailwind)
 │   │   └── api/
-│   │       ├── check/route.ts  # AI grammar check
+│   │       ├── check/route.ts  # AI grammar check (context-aware)
+│   │       ├── complete/route.ts # AI Continue writing (streaming)
 │   │       ├── email/route.ts  # AI email writer
 │   │       ├── define/route.ts # AI dictionary
 │   │       ├── detect/route.ts # AI-or-human estimate
@@ -254,6 +261,7 @@ grammar-checker/
 │       ├── ai.ts               # Server-side AI calls (visitor's key, never stored)
 │       ├── protection.ts       # Per-IP rate limiting
 │       ├── providers.ts        # Provider presets (OpenAI/Gemini/Groq/OpenRouter/Custom) + model lists
+│       ├── basic-check.ts      # Free on-device basic check + context detection (original rules)
 │       ├── api-client.ts       # Browser → API helper
 │       ├── stats.ts            # Word count, readability, reading time
 │       ├── scan.ts             # Scan languages + Exact/Clean text formatting
@@ -274,6 +282,7 @@ grammar-checker/
 - The AI must answer with JSON. The server checks the answer and cleans it before sending it back.
 - Printed scan does not use the AI API at all: OCR runs in the visitor's browser (Tesseract.js, dynamically loaded only when Scan is used; engine/language files download once and are cached). The image is never uploaded. Handwriting scan sends the image to the visitor's own AI provider through `/api/scan` (their key/model, small limit use) and stores nothing server-side; only a small thumbnail is kept, in the visitor's browser.
 - History is saved only in the visitor's browser.
+- The free basic check never leaves the browser: it is an original rule engine in `src/lib/basic-check.ts` (no dictionary download, no network), so it works instantly for anyone, even with no API key. The dual-layer idea — a free local engine under optional AI — was inspired by open-source writing tools; all Bayanly code and word lists are original.
 
 ## Scripts
 

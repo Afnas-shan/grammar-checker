@@ -8,7 +8,7 @@ import {
   readJsonBody,
 } from "@/lib/ai";
 import { guardAiRoute } from "@/lib/protection";
-import type { CheckResult, Issue } from "@/lib/types";
+import type { CheckResult, Issue, WritingContext } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -45,6 +45,7 @@ Return ONLY a JSON object with exactly this shape:
     "concise": "the corrected text rewritten as short and clear as possible"
   }
 }
+The detected writing context tells you how strict to be: Casual/Social = do not flag slang, chat shorthand, or contractions as errors; Email/Formal = be strict about politeness, capitalisation, and punctuation; Technical = respect code, commands, product names, and technical terms, and do not "correct" them.
 Scores describe the ORIGINAL text before fixes. If the text is already correct, issues is an empty list and scores are high. List at most 30 issues, most important first.`;
 
 export async function POST(request: Request) {
@@ -69,11 +70,22 @@ export async function POST(request: Request) {
     const audience = asString(goals.audience, "General").slice(0, 60);
     const formality = asString(goals.formality, "Neutral").slice(0, 60);
     const domain = asString(goals.domain, "General").slice(0, 60);
+    const contexts: WritingContext[] = [
+      "Email",
+      "Formal",
+      "Casual",
+      "Technical",
+      "Social",
+    ];
+    const contextRaw = asString(body.context);
+    const context = contexts.includes(contextRaw as WritingContext)
+      ? (contextRaw as WritingContext)
+      : undefined;
 
     const data = await askForJson(
       config,
       SYSTEM_PROMPT,
-      `Writing goals: audience = ${audience}, formality = ${formality}, domain = ${domain}.\n\nText to check:\n"""\n${text}\n"""`,
+      `Writing goals: audience = ${audience}, formality = ${formality}, domain = ${domain}. Detected writing context: ${context ?? "unknown"}.\n\nText to check:\n"""\n${text}\n"""`,
     );
 
     const scoresRaw =
@@ -118,6 +130,8 @@ export async function POST(request: Request) {
         friendly: asString(rewritesRaw.friendly, correctedText),
         concise: asString(rewritesRaw.concise, correctedText),
       },
+      source: "ai",
+      context,
     };
 
     return Response.json(result);

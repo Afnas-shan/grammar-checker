@@ -25,12 +25,23 @@ export interface Rewrites {
   concise: string;
 }
 
+/** Detected kind of writing; adapts strictness in basic + AI checks. */
+export type WritingContext =
+  | "Email"
+  | "Formal"
+  | "Casual"
+  | "Technical"
+  | "Social";
+
 export interface CheckResult {
   correctedText: string;
   tone: string;
   scores: Scores;
   issues: Issue[];
   rewrites: Rewrites;
+  /** "basic" = free on-device check, "ai" = BYOK model. Older saves: AI. */
+  source?: "basic" | "ai";
+  context?: WritingContext;
 }
 
 export interface SavedCheck {

@@ -440,6 +440,26 @@ export async function askForJson(
   return parsed as Record<string, unknown>;
 }
 
+/** Ask the model for plain text (non-streaming). Used as a fallback. */
+export async function askText(
+  config: AiConfig,
+  systemPrompt: string,
+  userPrompt: string,
+  options?: { fast?: boolean },
+): Promise<string> {
+  return callProvider(
+    config,
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    false,
+    0.3,
+    "general",
+    options,
+  );
+}
+
 /**
  * Stream a chat completion as text deltas (OpenAI-style SSE). Used by
  * the email writer so the email appears while it is being written.

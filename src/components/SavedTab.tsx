@@ -98,7 +98,10 @@ export default function SavedTab({
                         {formatDate(check.createdAt)} · Score{" "}
                         {check.result.scores.overall} ·{" "}
                         {check.result.issues.length} fixes · Tone:{" "}
-                        {check.result.tone}
+                        {check.result.tone} ·{" "}
+                        {check.result.source === "basic"
+                          ? "Free basic"
+                          : "AI"}
                       </span>
                     </button>
                     <button
