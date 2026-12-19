@@ -75,7 +75,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 **Settings tab**
 - Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
-- Tap **Load models** to see a short list of recommended models your key can use (GPT-6, GPT-5.6, GPT-5.5, GPT-4.1, o3, o4-mini — only the ones available with your provider/key are shown) and tap one to choose it; if none are available, a few free models are shown instead (marked **FREE**); typing a model name manually is still possible
+- Tap **Load models** to see a short list of recommended models your key can use (GPT-6, GPT-5.6, GPT-5.5, GPT-4.1, o3, o4-mini — dated snapshot ids like `o3-2025-04-16` count too; models your account cannot use are greyed out as “Not available on your account”) and tap one to choose it; if none are available, a few free models are shown instead (marked **FREE**); typing a model name manually is still possible
 - Save, clear, and test your connection
 
 **Saved tab**

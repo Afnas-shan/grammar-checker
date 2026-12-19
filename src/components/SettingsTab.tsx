@@ -51,15 +51,40 @@ const CURATED_MODELS = [
   { label: "o4-mini", id: "o4-mini" },
 ] as const;
 
-/** Does a provider model id match a curated id (exact, prefixed, or :free)? */
+/**
+ * Does a provider model id match a curated id?
+ * Accepts the exact alias, a prefixed id (openai/gpt-5.5), a :free variant,
+ * and dated/version snapshots (o3-2025-04-16, gpt-6-preview, ...).
+ * Rejects different models that merely start the same way
+ * (gpt-5.5-chat, gpt-4.1-mini, o3-mini, o4-mini-deep-research, ...).
+ */
 function matchesCurated(providerId: string, curatedId: string): boolean {
-  const id = providerId.toLowerCase().replace(/:free$/, "");
-  return id === curatedId || id.endsWith(`/${curatedId}`);
+  const bare = providerId
+    .toLowerCase()
+    .replace(/:free$/, "")
+    .split("/")
+    .pop() as string;
+  if (bare === curatedId) return true;
+  const escaped = curatedId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(
+    `^${escaped}-(\\d{4}-\\d{2}-\\d{2}|\\d{4}|preview|latest)(-|$)`,
+  ).test(bare);
+}
+
+/** Prefer exact alias, then newest dated snapshot, then preview/latest. */
+function curatedRank(providerId: string, curatedId: string): [number, string] {
+  const lower = providerId.toLowerCase();
+  const freePenalty = lower.endsWith(":free") ? 10 : 0;
+  const bare = lower.replace(/:free$/, "").split("/").pop() as string;
+  if (bare === curatedId) return [freePenalty, ""];
+  const date = bare.match(/-(\d{4}-\d{2}-\d{2}|\d{4})(-|$)/);
+  if (date) return [2 + freePenalty, date[1]];
+  return [3 + freePenalty, ""];
 }
 
 interface DisplayModel {
   label: string;
-  model: ModelInfo;
+  model: ModelInfo | null;
 }
 
 /** Cache key for the model list: base URL + a hash of the key (never the key). */
@@ -263,17 +288,20 @@ export default function SettingsTab({
   // Only the curated short list is shown, in curated order, using the
   // provider's actual id (e.g. "openai/gpt-5.5" on OpenRouter). Exact ids
   // win over prefixed / :free variants when both exist.
-  const curatedAvailable: DisplayModel[] = CURATED_MODELS.flatMap((curated) => {
-    const candidates = (models ?? []).filter((m) =>
-      matchesCurated(m.id, curated.id),
-    );
-    if (candidates.length === 0) return [];
-    const best =
-      candidates.find((m) => m.id.toLowerCase() === curated.id) ??
-      candidates.find((m) => !m.id.toLowerCase().endsWith(":free")) ??
-      candidates[0];
-    return [{ label: curated.label, model: best }];
+  // Always show all six once the list is loaded; unavailable ones are
+  // greyed out so it is clear they are not on this account/provider.
+  const curatedDisplay: DisplayModel[] = CURATED_MODELS.map((curated) => {
+    const candidates = (models ?? [])
+      .filter((m) => matchesCurated(m.id, curated.id))
+      .sort((a, b) => {
+        const [rankA, dateA] = curatedRank(a.id, curated.id);
+        const [rankB, dateB] = curatedRank(b.id, curated.id);
+        if (rankA !== rankB) return rankA - rankB;
+        return dateB.localeCompare(dateA); // newest snapshot first
+      });
+    return { label: curated.label, model: candidates[0] ?? null };
   });
+  const curatedAvailable = curatedDisplay.filter((d) => d.model !== null);
   // Fallback only when none of the short list exists with this provider
   // (e.g. a free-only OpenRouter account): show a few free models instead.
   const freeFallback: DisplayModel[] =
@@ -284,8 +312,7 @@ export default function SettingsTab({
           .slice(0, 8)
           .map((m) => ({ label: m.name, model: m }))
       : [];
-  const displayModels =
-    curatedAvailable.length > 0 ? curatedAvailable : freeFallback;
+  const displayModels = curatedDisplay;
   const currentIsCurated = CURATED_MODELS.some((c) =>
     matchesCurated(settings.model, c.id),
   );
@@ -447,55 +474,106 @@ export default function SettingsTab({
 
             {models && showModelList && (
               <div className="mt-2">
-                {curatedAvailable.length === 0 && freeFallback.length > 0 && (
-                  <p className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
-                    The recommended models are not available with this
-                    provider/key, so here are free models instead:
-                  </p>
-                )}
                 <div className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
-                  {displayModels.length === 0 ? (
-                    <p className="p-3 text-sm text-neutral-500 dark:text-neutral-400">
-                      None of the recommended models (GPT-6, GPT-5.6,
-                      GPT-5.5, GPT-4.1, o3, o4-mini) are available with this
-                      provider/key. Use “Type manually” to enter another
-                      model name.
-                    </p>
-                  ) : (
-                    displayModels.map(({ label, model: m }) => {
-                      const selected = m.id === settings.model;
+                  {displayModels.map(({ label, model: m }) => {
+                    if (!m) {
                       return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => chooseModel(m.id)}
-                          className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
-                            selected
-                              ? "bg-emerald-50 dark:bg-emerald-950"
-                              : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
-                          }`}
+                        <div
+                          key={label}
+                          aria-disabled="true"
+                          className="flex w-full items-center justify-between gap-2 bg-neutral-50 dark:bg-neutral-800/50 px-3 py-2.5 text-left opacity-60"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium">
-                              {selected ? "✓ " : ""}
+                            <span className="block truncate text-sm font-medium text-neutral-400 dark:text-neutral-500">
                               {label}
                             </span>
-                            {label !== m.id && (
-                              <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
-                                {m.id}
-                              </span>
-                            )}
+                            <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                              Not available on your account
+                            </span>
                           </span>
-                          {m.free && (
+                        </div>
+                      );
+                    }
+                    const selected = m.id === settings.model;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => chooseModel(m.id)}
+                        className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
+                          selected
+                            ? "bg-emerald-50 dark:bg-emerald-950"
+                            : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">
+                            {selected ? "✓ " : ""}
+                            {label}
+                          </span>
+                          {label !== m.id && (
+                            <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                              {m.id}
+                            </span>
+                          )}
+                        </span>
+                        {m.free && (
+                          <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                            FREE
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {curatedAvailable.length === 0 && freeFallback.length > 0 && (
+                  <>
+                    <p className="mb-2 mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+                      None of the recommended models are available with this
+                      provider/key, so here are free models instead:
+                    </p>
+                    <div className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                      {freeFallback.map(({ label, model: m }) => {
+                        if (!m) return null;
+                        const selected = m.id === settings.model;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => chooseModel(m.id)}
+                            className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
+                              selected
+                                ? "bg-emerald-50 dark:bg-emerald-950"
+                                : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                            }`}
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium">
+                                {selected ? "✓ " : ""}
+                                {label}
+                              </span>
+                              {label !== m.id && (
+                                <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                                  {m.id}
+                                </span>
+                              )}
+                            </span>
                             <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                               FREE
                             </span>
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+                {curatedAvailable.length === 0 && freeFallback.length === 0 && (
+                  <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+                    None of the recommended models are available with this
+                    provider/key. Use “Type manually” to enter another model
+                    name.
+                  </p>
+                )}
               </div>
             )}
           </div>
