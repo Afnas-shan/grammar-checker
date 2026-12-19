@@ -38,7 +38,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
 - ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
 - ✍️ **Rewrite & Translate** — tap Improve, Rephrase, Shorten, Expand, Friendly, Formal or Professional, or translate between 20 languages, then Insert the result back or copy it.
-- 📷 **Scan** — copy text from any photo, screenshot, paper, book or handwriting, then copy, download, share, or send it to Check/Rewrite.
+- 📷 **Scan** — copy text from any photo, screenshot, paper or book, then copy, download, share, or send it to Check/Rewrite. Scan is fully standalone and free: it runs in your browser and uses no AI key or limit.
 - 🤖 **AI or Human? estimate** — paste a text and get a percentage estimate with the signs explained in simple words. It is only an estimate, never proof (see below).
 - 🛠️ **Yours to change** — MIT licensed. Fork it, deploy it, make it your own.
 
@@ -74,14 +74,17 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Paragraph-by-paragraph percentages for longer texts
 - ⚠️ **Honest warning:** this is only an **estimate**, not proof. AI detectors are often wrong — human writing can look like AI, and AI writing can look human. Never use the result alone to accuse or punish anyone at school or work. Longer text (100+ words) gives a better estimate than short text.
 
-**Scan tab (copy text from an image)**
-- Tap **Camera**, **Gallery** or **Paste**, or drag/paste a screenshot onto the tab — scanning starts automatically
-- Reads screenshots, photos of paper/books, documents, tables and handwriting in any language the model supports; **Exact copy** keeps every line/list/table as shown, **Clean text** joins wrapped lines into full sentences
+**Scan tab (copy text from an image) — free, no AI key needed**
+- Tap **Camera**, **Gallery** or **Paste**, or drag/paste a screenshot onto the tab — scanning starts automatically, with a progress bar and a Cancel button
+- Fully standalone OCR: text is read **in your browser** by the open-source [Tesseract.js](https://github.com/naptha/tesseract.js) engine. It uses **no AI API, no API key, no cost and no limit** — scan as much as you like, even without adding a key
+- Languages: English + Arabic (default), English, Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French. Pick the language that matches your image; changing it re-scans the current image
+- The first scan downloads the free OCR engine and language files once (a few MB) from the Tesseract.js CDN; your browser caches them, so later scans start straight away
+- **Exact copy** keeps the lines as shown; **Clean text** joins wrapped lines into full sentences (both are done locally, switching is instant)
 - Edit the result, then **Copy**, **Download .txt**, **Share**, or **Send to Check / Rewrite**
 - **All Scans** history (photo thumbnail, text and date) with search, restore, delete and clear-all — saved only in your browser (newest 30)
-- Privacy: the image is sent to **your** AI provider only to read the text and is not saved on this site's server. Use a vision model such as GPT-5.5 or GPT-4.1 for best results
+- Privacy: your image **never leaves your browser** for scanning. Printed and screenshot text works best; handwriting may be weak, and small mistakes are possible — check names and numbers before using the text
 
-**Settings (gear icon ⚙ at the top, next to the theme button)**
+**Settings (gear icon ⚙ at the top, next to the theme button — tap to open, tap again to close)**
 - Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
 - Tap **Load models** to see a short list of recommended models your key can use (GPT-6, GPT-5.6, GPT-5.5, GPT-4.1, o3, o4-mini — dated snapshot ids like `o3-2025-04-16` count too; models your account cannot use are greyed out as “Not available on your account”) and tap one to choose it; if none are available, a few free models are shown instead (marked **FREE**); typing a model name manually is still possible
 - Save, clear, and test your connection
@@ -107,7 +110,7 @@ Making this GitHub repository **public** is safe and normal:
 
 - There is **no API key in the code**, so nobody can steal one from GitHub.
 - Your deployed website can also be public: visitors use **their own** keys, so they cannot spend your money.
-- Built-in protection: per-IP rate limiting (default 60 AI requests per hour per visitor), text-length limits, and image type/size limits for Scan stop one person or bot from hammering your server. You can change the limits with the optional `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MINUTES` env variables.
+- Built-in protection: per-IP rate limiting (default 60 AI requests per hour per visitor), text-length limits stop one person or bot from hammering your server. You can change the limits with the optional `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MINUTES` env variables.
 - The `.gitignore` blocks `.env` files from Git. Keep it that way, and never paste any key into code, screenshots, or issues.
 
 ## Put this project on GitHub
@@ -215,7 +218,6 @@ grammar-checker/
 │   │       ├── detect/route.ts # AI-or-human estimate
 │   │       ├── rewrite/route.ts # AI rewrite styles
 │   │       ├── translate/route.ts # AI translation
-│   │       ├── scan/route.ts     # Copy text from an image (vision OCR)
 │       ├── models/route.ts   # List models for visitor's key
 │   │       └── test/route.ts   # Test visitor's API key
 │   ├── components/
@@ -236,7 +238,7 @@ grammar-checker/
 │       ├── protection.ts       # Per-IP rate limiting
 │       ├── api-client.ts       # Browser → API helper
 │       ├── stats.ts            # Word count, readability, reading time
-│       ├── scan.ts             # Scan image validation helpers
+│       ├── scan.ts             # Scan languages + Exact/Clean text formatting
 │       ├── storage.ts          # localStorage: history + settings
 │       └── types.ts            # TypeScript types
 ├── .env.example                # Optional settings only (no secrets)
@@ -251,8 +253,8 @@ grammar-checker/
 - The visitor's key, base URL, and model are saved in their browser's localStorage.
 - The browser sends the text plus those settings (in headers) to this app's API routes.
 - The server checks the rate limit and input length, forwards the request to the AI provider, and returns the answer. Keys are never stored or logged on the server.
-- The AI must answer with JSON (plain text for Scan, so long copied text is never cut by JSON escaping). The server checks the answer and cleans it before sending it back.
-- For Scan, the image is forwarded to the visitor's provider for that one request only and is never stored or logged on the server; only a small thumbnail is kept, in the visitor's browser.
+- The AI must answer with JSON. The server checks the answer and cleans it before sending it back.
+- Scan does not use the AI at all: OCR runs in the visitor's browser (Tesseract.js, dynamically loaded only when Scan is used; engine/language files come from the Tesseract.js CDN once and are cached). The image is never uploaded; only a small thumbnail is kept, in the visitor's browser.
 - History is saved only in the visitor's browser.
 
 ## Scripts

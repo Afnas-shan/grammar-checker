@@ -44,6 +44,8 @@ const TABS: Array<[Tab, string]> = [
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("check");
+  // The tab to return to when Settings is toggled off with the gear icon.
+  const [previousTab, setPreviousTab] = useState<Tab>("check");
   const [checks, setChecks] = useState<SavedCheck[]>([]);
   const [emails, setEmails] = useState<SavedEmail[]>([]);
   const [detects, setDetects] = useState<SavedDetect[]>([]);
@@ -116,6 +118,26 @@ export default function Home() {
     });
   }, []);
 
+  // Settings is an on/off toggle: gear opens it, gear again closes it and
+  // returns to the tab you were on before.
+  const openSettings = useCallback(() => {
+    setTab((current) => {
+      if (current !== "settings") setPreviousTab(current);
+      return "settings";
+    });
+  }, []);
+
+  const toggleSettings = useCallback(() => {
+    if (tab === "settings") {
+      setTab(previousTab === "settings" ? "check" : previousTab);
+    } else {
+      setPreviousTab(tab);
+      setTab("settings");
+    }
+  }, [previousTab, tab]);
+
+  const settingsOpen = tab === "settings";
+
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
       <header className="mb-4 flex items-start gap-3 px-1">
@@ -138,12 +160,12 @@ export default function Home() {
           <ThemeToggle />
           <button
             type="button"
-            onClick={() => setTab("settings")}
-            aria-label="Settings"
-            aria-current={tab === "settings" ? "page" : undefined}
-            title="Settings"
-            className={`flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition ${
-              tab === "settings"
+            onClick={toggleSettings}
+            aria-label={settingsOpen ? "Close settings" : "Open settings"}
+            aria-pressed={settingsOpen}
+            title={settingsOpen ? "Close settings" : "Settings"}
+            className={`relative flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition ${
+              settingsOpen
                 ? "bg-emerald-600 text-white"
                 : "bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
             }`}
@@ -207,7 +229,7 @@ export default function Home() {
           restore={restoreCheck}
           incomingText={incomingCheck?.text}
           hasKey={hasKey}
-          onOpenSettings={() => setTab("settings")}
+          onOpenSettings={openSettings}
         />
       </div>
       <div className={tab === "email" ? "" : "hidden"}>
@@ -216,7 +238,7 @@ export default function Home() {
           onSave={handleSaveEmail}
           restore={restoreEmail}
           hasKey={hasKey}
-          onOpenSettings={() => setTab("settings")}
+          onOpenSettings={openSettings}
         />
       </div>
       <div className={tab === "rewrite" ? "" : "hidden"}>
@@ -232,7 +254,7 @@ export default function Home() {
           restore={restoreRewrite}
           incomingText={incomingRewrite?.text}
           hasKey={hasKey}
-          onOpenSettings={() => setTab("settings")}
+          onOpenSettings={openSettings}
         />
       </div>
       <div className={tab === "detect" ? "" : "hidden"}>
@@ -241,14 +263,12 @@ export default function Home() {
           onSave={handleSaveDetect}
           restore={restoreDetect}
           hasKey={hasKey}
-          onOpenSettings={() => setTab("settings")}
+          onOpenSettings={openSettings}
         />
       </div>
       <div className={tab === "scan" ? "" : "hidden"}>
         <ScanTab
           active={tab === "scan"}
-          hasKey={hasKey}
-          onOpenSettings={() => setTab("settings")}
           onSendToCheck={(text) => {
             setRestoreCheck(null);
             setIncomingCheck({ text: text.slice(0, 8000), nonce: Date.now() });
@@ -333,10 +353,10 @@ export default function Home() {
       </div>
 
       <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
-        Bring your own AI key: it is saved only in this browser and sent to
-        your AI provider through this site&apos;s server when you use an AI
-        feature. Scanned images are sent to your provider only to read the
-        text and are not saved on the server. Saved items stay in this
+        Bring your own AI key for the AI features: it is saved only in this
+        browser and sent to your AI provider through this site&apos;s server
+        when you use one. Scan is free and standalone — it reads text in
+        your browser and uses no AI key or limit. Saved items stay in this
         browser.
       </footer>
     </main>

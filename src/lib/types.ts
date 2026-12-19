@@ -126,11 +126,6 @@ export interface TranslateResult {
   targetLanguage: string;
 }
 
-export interface ScanResult {
-  text: string;
-  noText: boolean;
-}
-
 export interface SavedScan {
   id: string;
   createdAt: number;

@@ -2,21 +2,42 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import CopyButton from "./CopyButton";
-import KeyBanner from "./KeyBanner";
-import { newId, postJson } from "@/lib/api-client";
-import type { ScanMode } from "@/lib/scan";
+import { newId } from "@/lib/api-client";
+import {
+  formatScanText,
+  normalizeScanLanguage,
+  SCAN_LANGUAGES,
+  type ScanMode,
+} from "@/lib/scan";
 import { loadScans, saveScans } from "@/lib/storage";
 import { getTextStats } from "@/lib/stats";
-import type { SavedScan, ScanResult } from "@/lib/types";
+import type { SavedScan } from "@/lib/types";
+
+/**
+ * Scan tab: fully standalone OCR.
+ *
+ * Text is read in the browser by the open-source Tesseract.js engine
+ * (dynamically imported only when a scan runs). No AI API, no API key, no
+ * cost and no limit per scan; the image never leaves the browser. Only the
+ * OCR engine + language files download once from the Tesseract.js CDN on
+ * first use, then the browser caches them.
+ */
 
 const MAX_DIMENSION = 2560;
 const REENCODE_ABOVE_BYTES = 6_000_000;
 const THUMBNAIL_DIMENSION = 320;
 const SUPPORTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const LANGUAGE_STORAGE_KEY = "grammar-checker:scan-language";
+
+type OcrWorker = Awaited<
+  ReturnType<typeof import("tesseract.js").createWorker>
+>;
 
 interface ProcessedImage {
-  /** Image sent to the AI (original when small enough, else re-encoded). */
+  /** Preview image (original when small enough, else re-encoded). */
   image: string;
+  /** Preprocessed image actually fed to the OCR engine. */
+  ocrImage: string;
   thumbnail: string;
 }
 
@@ -84,6 +105,81 @@ function drawToDataUrl(
   return canvas.toDataURL("image/jpeg", quality);
 }
 
+/**
+ * Prepare the image for OCR: upscale small images (Tesseract reads bigger
+ * text far better), convert to greyscale, stretch contrast, and invert
+ * dark-mode screenshots (light text on a dark background) to the dark-on-
+ * light form OCR expects. Mild enough not to damage clean screenshots.
+ */
+function makeOcrImage(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+): string {
+  let scale = width < 1600 ? Math.min(2, 1600 / width) : 1;
+  const maxDimension = Math.max(width, height) * scale;
+  if (maxDimension > 3400) scale *= 3400 / maxDimension;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("canvas unavailable");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imageData.data;
+  const pixelCount = canvas.width * canvas.height;
+  const grey = new Uint8ClampedArray(pixelCount);
+  const histogram = new Uint32Array(256);
+  let sum = 0;
+  for (let i = 0, p = 0; i < data.length; i += 4, p += 1) {
+    const value = Math.round(
+      0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2],
+    );
+    grey[p] = value;
+    histogram[value] += 1;
+    sum += value;
+  }
+  const invert = sum / pixelCount < 110;
+  // Contrast stretch between the 0.5% and 99.5% brightness points.
+  let low = 0;
+  let high = 255;
+  let seen = 0;
+  for (let v = 0; v < 256; v += 1) {
+    seen += histogram[v];
+    if (seen >= pixelCount * 0.005) {
+      low = v;
+      break;
+    }
+  }
+  seen = 0;
+  for (let v = 255; v >= 0; v -= 1) {
+    seen += histogram[v];
+    if (seen >= pixelCount * 0.005) {
+      high = v;
+      break;
+    }
+  }
+  const range = high - low;
+  for (let i = 0, p = 0; i < data.length; i += 4, p += 1) {
+    let value = grey[p];
+    if (range > 40) {
+      value = Math.min(255, Math.max(0, ((value - low) / range) * 255));
+    }
+    if (invert) value = 255 - value;
+    data[i] = value;
+    data[i + 1] = value;
+    data[i + 2] = value;
+    data[i + 3] = 255;
+  }
+  ctx.putImageData(imageData, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
 async function processImage(file: File): Promise<ProcessedImage> {
   const { source, width, height } = await loadDrawable(file);
   if (!width || !height) throw new Error("decode failed");
@@ -101,33 +197,46 @@ async function processImage(file: File): Promise<ProcessedImage> {
   const image = keepOriginal
     ? await readAsDataUrl(file)
     : drawToDataUrl(source, width, height, MAX_DIMENSION, 0.92);
+  const ocrImage = makeOcrImage(source, width, height);
   if (source instanceof ImageBitmap) source.close();
-  return { image, thumbnail };
+  return { image, ocrImage, thumbnail };
+}
+
+function progressLabel(status: string): string {
+  if (status.includes("core")) return "Downloading the free OCR engine (first scan only)…";
+  if (status.includes("language") || status.includes("traineddata"))
+    return "Downloading language data (first scan only)…";
+  if (status.includes("initializ")) return "Starting the OCR engine…";
+  if (status.includes("recognizing")) return "Reading all the text…";
+  return "Working…";
 }
 
 export default function ScanTab({
   active,
-  hasKey,
-  onOpenSettings,
   onSendToCheck,
   onSendToRewrite,
 }: {
   active: boolean;
-  hasKey: boolean;
-  onOpenSettings: () => void;
   onSendToCheck: (text: string) => void;
   onSendToRewrite: (text: string) => void;
 }) {
   const [image, setImage] = useState("");
+  const [ocrImage, setOcrImage] = useState("");
   const [thumbnail, setThumbnail] = useState("");
   const [restoredOnly, setRestoredOnly] = useState(false);
   const [mode, setMode] = useState<ScanMode>("exact");
+  const [language, setLanguage] = useState("eng+ara");
+  const [rawText, setRawText] = useState("");
   const [resultText, setResultText] = useState("");
+  const [confidence, setConfidence] = useState<number | null>(null);
   const [currentScanId, setCurrentScanId] = useState<string | null>(null);
   const [scans, setScans] = useState<SavedScan[]>([]);
   const [search, setSearch] = useState("");
   const [processing, setProcessing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState<{ label: string; pct: number } | null>(
+    null,
+  );
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -137,12 +246,34 @@ export default function ScanTab({
   const requestRef = useRef(0);
   const scansRef = useRef<SavedScan[]>([]);
   const editTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const workerRef = useRef<OcrWorker | null>(null);
+  const workerLanguageRef = useRef("");
+  const progressHandlerRef = useRef<(status: string, pct: number) => void>(
+    () => {},
+  );
 
   useEffect(() => {
     const loaded = loadScans();
     scansRef.current = loaded;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setScans(loaded);
+    try {
+      setLanguage(
+        normalizeScanLanguage(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)),
+      );
+    } catch {
+      /* keep default */
+    }
+  }, []);
+
+  // Terminate the OCR worker when this tab is removed from the page.
+  useEffect(() => {
+    return () => {
+      const worker = workerRef.current;
+      workerRef.current = null;
+      workerLanguageRef.current = "";
+      if (worker) void worker.terminate().catch(() => {});
+    };
   }, []);
 
   const persistScans = useCallback((next: SavedScan[]): SavedScan[] => {
@@ -152,31 +283,84 @@ export default function ScanTab({
     return saved;
   }, []);
 
+  const getWorker = useCallback(async (lang: string): Promise<OcrWorker> => {
+    if (workerRef.current && workerLanguageRef.current === lang) {
+      return workerRef.current;
+    }
+    if (workerRef.current) {
+      const old = workerRef.current;
+      workerRef.current = null;
+      workerLanguageRef.current = "";
+      await old.terminate().catch(() => {});
+    }
+    // Dynamic import: the OCR engine code loads only when Scan is used,
+    // so the other tabs stay light. Worker/core/language files come from
+    // the pinned Tesseract.js CDN defaults and are cached by the browser.
+    const { createWorker } = await import("tesseract.js");
+    const worker = await createWorker(lang.split("+"), 1, {
+      logger: (message) => {
+        progressHandlerRef.current(
+          message.status,
+          Math.round((message.progress ?? 0) * 100),
+        );
+      },
+    });
+    await worker.setParameters({
+      // PSM.AUTO: fully automatic page segmentation, best for screenshots
+      // and photos of pages. Keep the spaces between words as shown.
+      tessedit_pageseg_mode: "3" as never,
+      preserve_interword_spaces: "1",
+    });
+    workerRef.current = worker;
+    workerLanguageRef.current = lang;
+    return worker;
+  }, []);
+
   const runScan = useCallback(
-    async (imageToScan: string, thumb: string, scanMode: ScanMode) => {
+    async (
+      imageToScan: string,
+      thumb: string,
+      scanMode: ScanMode,
+      lang: string,
+    ) => {
       const requestId = ++requestRef.current;
       setLoading(true);
       setError("");
       setNotice("");
+      setConfidence(null);
+      setProgress({ label: "Starting the OCR engine…", pct: 0 });
+      progressHandlerRef.current = (status, pct) => {
+        if (requestRef.current === requestId) {
+          setProgress({ label: progressLabel(status), pct });
+        }
+      };
       try {
-        const data = await postJson<ScanResult>("/api/scan", {
-          image: imageToScan,
-          mode: scanMode,
-        });
+        const worker = await getWorker(lang);
         if (requestRef.current !== requestId) return;
-        if (data.noText || !data.text.trim()) {
+        const { data } = await worker.recognize(imageToScan);
+        if (requestRef.current !== requestId) return;
+        const raw = data.text ?? "";
+        const text = formatScanText(raw, scanMode);
+        if (!text.trim()) {
+          setRawText("");
           setResultText("");
           setCurrentScanId(null);
           setNotice(
-            "No readable text was found in this image. Try a clearer, closer photo with good light.",
+            "No readable text was found in this image. Try a clearer, closer photo with good light, and check the language above matches the text.",
           );
           return;
         }
-        setResultText(data.text);
+        setRawText(raw);
+        setResultText(text);
+        setConfidence(
+          typeof data.confidence === "number"
+            ? Math.round(data.confidence)
+            : null,
+        );
         const scan: SavedScan = {
           id: newId(),
           createdAt: Date.now(),
-          text: data.text,
+          text,
           thumbnail: thumb,
           mode: scanMode,
         };
@@ -187,15 +371,31 @@ export default function ScanTab({
             "Text copied below, but browser storage is full so this scan could not be saved in All Scans.",
           );
         }
-      } catch (err) {
+      } catch {
         if (requestRef.current !== requestId) return;
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setError(
+          "Scanning failed. Check your internet connection for the first scan (the free OCR engine downloads once), then try again.",
+        );
       } finally {
-        if (requestRef.current === requestId) setLoading(false);
+        if (requestRef.current === requestId) {
+          setLoading(false);
+          setProgress(null);
+        }
       }
     },
-    [persistScans],
+    [getWorker, persistScans],
   );
+
+  function cancelScan() {
+    requestRef.current += 1;
+    const worker = workerRef.current;
+    workerRef.current = null;
+    workerLanguageRef.current = "";
+    if (worker) void worker.terminate().catch(() => {});
+    setLoading(false);
+    setProgress(null);
+    setNotice("Scan cancelled.");
+  }
 
   const handleFile = useCallback(
     async (file: File | null | undefined) => {
@@ -213,19 +413,20 @@ export default function ScanTab({
       setError("");
       setNotice("");
       setResultText("");
+      setRawText("");
+      setConfidence(null);
       setCurrentScanId(null);
       setRestoredOnly(false);
       try {
         const processed = await processImage(file);
         setImage(processed.image);
+        setOcrImage(processed.ocrImage);
         setThumbnail(processed.thumbnail);
-        if (hasKey) {
-          await runScan(processed.image, processed.thumbnail, mode);
-        } else {
-          setNotice("Photo ready. Add your AI key in Settings, then tap Scan text.");
-        }
+        setProcessing(false);
+        await runScan(processed.ocrImage, processed.thumbnail, mode, language);
       } catch {
         setImage("");
+        setOcrImage("");
         setThumbnail("");
         setError(
           "This image could not be opened here. Try a screenshot, or a JPEG or PNG photo.",
@@ -234,7 +435,7 @@ export default function ScanTab({
         setProcessing(false);
       }
     },
-    [hasKey, mode, runScan],
+    [language, mode, runScan],
   );
 
   // Paste an image from the clipboard — only while the Scan tab is open,
@@ -277,6 +478,37 @@ export default function ScanTab({
     }
   }
 
+  function changeMode(next: ScanMode) {
+    setMode(next);
+    // Re-format the raw OCR text locally — no re-scan needed. This replaces
+    // any manual edits, so only do it when we still have the raw text.
+    if (rawText) {
+      const text = formatScanText(rawText, next);
+      setResultText(text);
+      if (currentScanId) {
+        persistScans(
+          scansRef.current.map((scan) =>
+            scan.id === currentScanId ? { ...scan, text, mode: next } : scan,
+          ),
+        );
+      }
+    }
+  }
+
+  function changeLanguage(next: string) {
+    const lang = normalizeScanLanguage(next);
+    setLanguage(lang);
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    } catch {
+      /* ignore */
+    }
+    // If an image is already loaded, re-scan it in the new language.
+    if (ocrImage && !loading && !processing) {
+      void runScan(ocrImage, thumbnail, mode, lang);
+    }
+  }
+
   function handleResultEdit(value: string) {
     setResultText(value);
     if (!currentScanId) return;
@@ -294,27 +526,35 @@ export default function ScanTab({
   function newScan() {
     requestRef.current += 1;
     setImage("");
+    setOcrImage("");
     setThumbnail("");
     setRestoredOnly(false);
     setResultText("");
+    setRawText("");
+    setConfidence(null);
     setCurrentScanId(null);
     setError("");
     setNotice("");
     setLoading(false);
+    setProgress(null);
     setProcessing(false);
   }
 
   function restoreScan(scan: SavedScan) {
     requestRef.current += 1;
     setImage("");
+    setOcrImage("");
     setThumbnail(scan.thumbnail);
     setRestoredOnly(true);
     setMode(scan.mode);
     setResultText(scan.text);
+    setRawText("");
+    setConfidence(null);
     setCurrentScanId(scan.id);
     setError("");
     setNotice("");
     setLoading(false);
+    setProgress(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -371,8 +611,6 @@ export default function ScanTab({
         void handleFile(e.dataTransfer.files?.[0]);
       }}
     >
-      {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
-
       <section
         className={`rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5 ${
           dragOver ? "outline-2 outline-dashed outline-emerald-500" : ""
@@ -380,10 +618,34 @@ export default function ScanTab({
       >
         <h2 className="text-lg font-bold">📷 Scan — copy text from any image</h2>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          Take a photo or choose a screenshot, paper, book or handwriting. The
-          AI reads all the text so you can copy it. For best results, keep the
-          text big, straight and well lit.
+          Take a photo or choose a screenshot, paper or book. The text is read
+          right here in your browser —{" "}
+          <strong className="text-emerald-700 dark:text-emerald-400">
+            free, no AI key and no limit
+          </strong>
+          . Printed and screenshot text works best; handwriting may be weak.
+          Keep the text big, straight and well lit.
         </p>
+        <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+          First scan downloads the free OCR engine once, then it is cached in
+          your browser.
+        </p>
+
+        <label className="mt-4 block">
+          <span className={labelClass}>Text language</span>
+          <select
+            value={language}
+            disabled={busy}
+            onChange={(e) => changeLanguage(e.target.value)}
+            className="w-full rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-transparent dark:bg-neutral-800/40 p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900 disabled:opacity-60"
+          >
+            {SCAN_LANGUAGES.map((lang) => (
+              <option key={lang.code} value={lang.code}>
+                {lang.label}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <div
           className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-neutral-100 dark:bg-neutral-800 p-1"
@@ -401,7 +663,7 @@ export default function ScanTab({
               type="button"
               role="tab"
               aria-selected={mode === key}
-              onClick={() => setMode(key)}
+              onClick={() => changeMode(key)}
               className={`rounded-full px-3 py-2.5 text-sm font-semibold transition ${
                 mode === key
                   ? "bg-emerald-600 text-white"
@@ -414,7 +676,7 @@ export default function ScanTab({
         </div>
         <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
           {mode === "exact"
-            ? "Keeps every line, list and table exactly as shown."
+            ? "Keeps the lines as shown in the image."
             : "Joins wrapped lines into full sentences for easy pasting."}
         </p>
 
@@ -482,19 +744,41 @@ export default function ScanTab({
         )}
 
         {busy && (
-          <p className="mt-4 flex items-center gap-2 text-sm font-medium text-neutral-600 dark:text-neutral-300" role="status">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-            {processing ? "Preparing image…" : "Reading all the text…"}
-          </p>
+          <div className="mt-4" role="status">
+            <p className="flex items-center gap-2 text-sm font-medium text-neutral-600 dark:text-neutral-300">
+              <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
+              {processing
+                ? "Preparing image…"
+                : `${progress?.label ?? "Reading all the text…"}${
+                    progress ? ` ${progress.pct}%` : ""
+                  }`}
+            </p>
+            {loading && progress && (
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, progress.pct))}%` }}
+                />
+              </div>
+            )}
+            {loading && (
+              <button
+                type="button"
+                onClick={cancelScan}
+                className={`${secondaryButton} mt-3`}
+              >
+                Cancel scan
+              </button>
+            )}
+          </div>
         )}
 
-        {image && !busy && (
+        {ocrImage && !busy && (
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={!hasKey}
-              onClick={() => void runScan(image, thumbnail, mode)}
-              className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => void runScan(ocrImage, thumbnail, mode, language)}
+              className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"
             >
               {resultText ? "↻ Re-scan" : "Scan text"}
             </button>
@@ -509,12 +793,6 @@ export default function ScanTab({
             so choose the image again if you want to re-scan it.
           </p>
         )}
-        {!hasKey && (
-          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
-            Add your AI key in Settings to use this. A vision model such as
-            GPT-5.5 or GPT-4.1 reads images best.
-          </p>
-        )}
         {notice && (
           <p className="mt-3 rounded-xl bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-800 dark:text-amber-200">
             {notice}
@@ -527,9 +805,10 @@ export default function ScanTab({
         )}
 
         <p className="mt-4 text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
-          🔒 Privacy: your image is sent to your chosen AI provider only to
-          read the text. It is not saved on this site&apos;s server. Scans are
-          saved only in this browser.
+          🔒 Privacy: your image never leaves this browser for scanning — no
+          AI provider sees it and it uses none of your AI limit. Only the
+          free OCR engine and language files download once. Scans are saved
+          only in this browser.
         </p>
       </section>
 
@@ -541,6 +820,7 @@ export default function ScanTab({
             </h3>
             <span className="text-xs text-neutral-400 dark:text-neutral-500">
               {stats.words} words · {stats.characters} characters
+              {confidence !== null && ` · reading confidence ${confidence}%`}
             </span>
           </div>
           <label className="mt-3 block">
@@ -552,6 +832,10 @@ export default function ScanTab({
               className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
             />
           </label>
+          <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
+            Free OCR can make small mistakes — quickly check names and numbers
+            before you use the text.
+          </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={resultText} label="Copy text" />
             <button type="button" onClick={downloadText} className={secondaryButton}>

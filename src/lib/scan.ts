@@ -1,75 +1,99 @@
 /**
- * Pure helpers for the Scan tab (image → text).
- * Kept free of browser/server APIs so they are easy to unit-test.
+ * Pure helpers for the Scan tab (image -> text).
+ *
+ * Scanning is fully standalone: OCR runs in the visitor's browser with the
+ * open-source Tesseract.js engine. No AI API, no API key, no per-scan cost
+ * or limit, and the image never leaves the browser.
+ * Kept free of browser APIs so these helpers are easy to unit-test.
  */
 
 export type ScanMode = "exact" | "clean";
 
-/** The model returns exactly this when the image contains no readable text. */
-export const NO_TEXT_MARKER = "[[NO_TEXT_FOUND]]";
+export interface ScanLanguage {
+  /** Tesseract language code(s), e.g. "eng" or "eng+ara". */
+  code: string;
+  label: string;
+}
 
-/** Cap on the image data URL sent to /api/scan (~7.5 MB of image bytes). */
-export const MAX_IMAGE_DATA_URL_LENGTH = 10 * 1024 * 1024;
+/**
+ * Languages offered in the Scan tab. Each language's data file downloads
+ * once from the Tesseract.js CDN on first use, then is cached by the
+ * browser (IndexedDB). English + Arabic is the default: this app's users
+ * often scan a mix of both, and loading two languages only costs a bigger
+ * first download -- after that it is cached and free.
+ */
+export const SCAN_LANGUAGES: ScanLanguage[] = [
+  { code: "eng+ara", label: "English + Arabic" },
+  { code: "eng", label: "English" },
+  { code: "ara", label: "Arabic" },
+  { code: "hin", label: "Hindi" },
+  { code: "mal", label: "Malayalam" },
+  { code: "tam", label: "Tamil" },
+  { code: "urd", label: "Urdu" },
+  { code: "spa", label: "Spanish" },
+  { code: "fra", label: "French" },
+];
 
-const IMAGE_DATA_URL_RE =
-  /^data:image\/(?:jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/;
+export const DEFAULT_SCAN_LANGUAGE = "eng+ara";
 
-export type ImageValidation =
-  | { ok: true; image: string }
-  | { ok: false; error: string };
-
-/** Validate an image data URL from the client before sending it to a provider. */
-export function validateImageDataUrl(value: unknown): ImageValidation {
-  if (typeof value !== "string" || !value) {
-    return {
-      ok: false,
-      error: "Please choose a photo or screenshot first, then tap Scan.",
-    };
-  }
-  if (value.length > MAX_IMAGE_DATA_URL_LENGTH) {
-    return {
-      ok: false,
-      error:
-        "That image is too large. Please choose a smaller photo or screenshot and try again.",
-    };
-  }
-  const match = IMAGE_DATA_URL_RE.exec(value);
-  if (!match) {
-    return {
-      ok: false,
-      error:
-        "That file is not a supported image. Please use a JPEG, PNG, WebP or GIF photo or screenshot.",
-    };
-  }
-  // Base64 payloads are always a multiple of 4 characters.
-  if (match[1].length % 4 !== 0) {
-    return {
-      ok: false,
-      error: "That image looks damaged. Please choose it again and try once more.",
-    };
-  }
-  return { ok: true, image: value };
+export function normalizeScanLanguage(value: unknown): string {
+  return SCAN_LANGUAGES.some((lang) => lang.code === value)
+    ? (value as string)
+    : DEFAULT_SCAN_LANGUAGE;
 }
 
 export function normalizeScanMode(value: unknown): ScanMode {
   return value === "clean" ? "clean" : "exact";
 }
 
-/**
- * Clean up raw model output: strip a code fence if the model added one,
- * and detect the no-text marker. Returns the text to show the user.
- */
-export function cleanScanText(raw: string): { text: string; noText: boolean } {
-  let text = raw.trim();
-  text = text
-    .replace(/^```(?:text|markdown|md)?\s*\n?/i, "")
-    .replace(/\n?```\s*$/, "")
+/** Tidy raw OCR output without changing the words or line structure. */
+export function exactScanText(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+$/g, ""))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
-  if (!text || text === NO_TEXT_MARKER) {
-    return { text: "", noText: true };
-  }
-  // A marker mixed into otherwise real text should not reach the user.
-  text = text.replaceAll(NO_TEXT_MARKER, "").trim();
-  if (!text) return { text: "", noText: true };
-  return { text, noText: false };
+}
+
+const LIST_LINE_RE = /^\s*(?:[-*\u2022\u00b7\u25aa\u25e6]|\d{1,3}[.)])\s+/;
+
+/**
+ * Clean mode: join wrapped lines inside a paragraph into full sentences,
+ * collapse extra blank lines and repeated spaces. List items and paragraph
+ * breaks are kept. Pure local text processing -- no AI involved.
+ */
+export function cleanScanText(raw: string): string {
+  const paragraphs = exactScanText(raw).split(/\n\s*\n/);
+  const cleaned = paragraphs.map((paragraph) => {
+    const lines = paragraph
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const out: string[] = [];
+    for (const line of lines) {
+      const prev = out[out.length - 1];
+      if (
+        prev !== undefined &&
+        !LIST_LINE_RE.test(line) &&
+        !LIST_LINE_RE.test(prev)
+      ) {
+        // Join a wrapped line onto the previous one. A trailing hyphen is
+        // a word split across lines, so join without a space.
+        out[out.length - 1] = prev.endsWith("-")
+          ? prev.slice(0, -1) + line
+          : `${prev} ${line}`;
+      } else {
+        out.push(line);
+      }
+    }
+    return out.join("\n").replace(/[ \t]{2,}/g, " ");
+  });
+  return cleaned.filter(Boolean).join("\n\n").trim();
+}
+
+/** Apply the chosen mode to raw OCR text. */
+export function formatScanText(raw: string, mode: ScanMode): string {
+  return mode === "clean" ? cleanScanText(raw) : exactScanText(raw);
 }

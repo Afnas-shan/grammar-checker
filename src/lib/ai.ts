@@ -123,13 +123,9 @@ function extractJson(raw: string): unknown {
   }
 }
 
-type ChatContentPart =
-  | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string; detail: "high" } };
-
 interface ChatMessage {
   role: "system" | "user";
-  content: string | ChatContentPart[];
+  content: string;
 }
 
 async function providerFetch(
@@ -278,49 +274,6 @@ export async function askForJson(
     );
   }
   return parsed as Record<string, unknown>;
-}
-
-/**
- * Ask a vision-capable model to read an image and return plain text.
- * The image is forwarded to the visitor's own provider for this one
- * request only; it is never stored or logged here.
- */
-export async function askVisionText(
-  config: AiConfig,
-  systemPrompt: string,
-  userPrompt: string,
-  imageDataUrl: string,
-): Promise<string> {
-  const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt },
-    {
-      role: "user",
-      content: [
-        { type: "text", text: userPrompt },
-        {
-          type: "image_url",
-          image_url: { url: imageDataUrl, detail: "high" },
-        },
-      ],
-    },
-  ];
-  try {
-    // Temperature 0: transcription should copy, not create.
-    return await callProvider(config, messages, false, 0);
-  } catch (err) {
-    if (
-      err instanceof AiError &&
-      /image|vision|multimodal|modalit|does not support|not support|unsupported/i.test(
-        err.message,
-      )
-    ) {
-      throw new AiError(
-        "This model cannot read images. Open Settings and choose a vision model such as GPT-5.5 or GPT-4.1, then scan again.",
-        400,
-      );
-    }
-    throw err;
-  }
 }
 
 /** Test the visitor's key against the provider's /models endpoint. */
