@@ -83,7 +83,7 @@ export default function DetectTab({
   return (
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <h2 className="text-lg font-bold">AI or Human?</h2>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
           Paste a text and the AI will estimate if it was probably written by
@@ -98,7 +98,7 @@ export default function DetectTab({
             rows={8}
             maxLength={8000}
             placeholder="Paste the text here… Longer text (100+ words) gives a better estimate."
-            className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
           />
         </label>
         <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
@@ -113,7 +113,7 @@ export default function DetectTab({
             type="button"
             onClick={() => void detect()}
             disabled={loading || !hasKey}
-            className="flex-1 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            className={`btn-glass btn-glass-primary inline-flex h-[52px] min-w-0 flex-1 items-center justify-center px-6 font-bold sm:flex-none ${loading ? "btn-loading" : ""}`}
           >
             {loading ? "Checking…" : "Check: AI or Human?"}
           </button>
@@ -133,9 +133,9 @@ export default function DetectTab({
       </section>
 
       {result && (
-        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+        <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full border-4 border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60">
+            <div className="glass-card flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full">
               <span className="text-2xl font-bold leading-none">
                 {result.aiProbability}%
               </span>
@@ -174,7 +174,7 @@ export default function DetectTab({
                 {result.signals.map((signal, i) => (
                   <li
                     key={`${signal.name}-${i}`}
-                    className="rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-3"
+                    className="glass-row rounded-2xl p-3"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{signal.name}</span>

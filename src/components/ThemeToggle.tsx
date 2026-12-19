@@ -63,7 +63,7 @@ export default function ThemeToggle() {
       onClick={cycle}
       aria-label={`Theme: ${choice}. Tap to change theme.`}
       title="Tap to change theme (System / Light / Dark)"
-      className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 text-xs font-semibold text-neutral-600 shadow-sm transition hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 sm:px-3 sm:text-sm"
+      className="glass-icon-btn flex h-10 shrink-0 items-center gap-1.5 px-3 text-xs font-semibold text-neutral-600 dark:text-neutral-300 sm:text-sm"
     >
       <span aria-hidden="true">{ICON[choice]}</span>
       <span className="hidden sm:inline">{LABEL[choice]}</span>

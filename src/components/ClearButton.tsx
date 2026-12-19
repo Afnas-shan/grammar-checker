@@ -22,7 +22,7 @@ export default function ClearButton({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="rounded-full border border-red-300 dark:border-red-800 px-5 py-3 text-sm font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:disabled:hover:bg-transparent"
+      className="btn-glass btn-glass-danger inline-flex h-12 items-center justify-center px-4 text-sm font-semibold text-red-600 dark:text-red-400"
     >
       🗑️ Clear
     </button>

@@ -15,7 +15,7 @@ export default function ScoreBars({ scores }: { scores: Scores }) {
   ];
   return (
     <div className="flex items-center gap-4">
-      <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-4 border-emerald-500 bg-emerald-50 dark:bg-emerald-950">
+      <div className="glass-card-accent flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2">
         <span className="text-2xl font-bold leading-none text-emerald-700 dark:text-emerald-300">
           {scores.overall}
         </span>

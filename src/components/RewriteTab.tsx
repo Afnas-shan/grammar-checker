@@ -185,12 +185,20 @@ export default function RewriteTab({
   return (
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <div
-          className="grid grid-cols-2 gap-1 rounded-full bg-neutral-100 dark:bg-neutral-800 p-1"
+          className="glass-pillbar relative grid grid-cols-2 p-1"
           role="tablist"
           aria-label="Rewrite or translate"
         >
+          <span
+            aria-hidden="true"
+            className="glass-tab-indicator"
+            style={{
+              width: "calc((100% - 8px) / 2)",
+              transform: `translateX(${segment === "translate" ? 100 : 0}%)`,
+            }}
+          />
           {(
             [
               ["rewrite", "✍️ Rewrite"],
@@ -203,10 +211,10 @@ export default function RewriteTab({
               role="tab"
               aria-selected={segment === key}
               onClick={() => setSegment(key)}
-              className={`rounded-full px-3 py-2.5 text-sm font-semibold transition ${
+              className={`glass-tab px-3 py-2.5 text-sm font-semibold ${
                 segment === key
-                  ? "bg-emerald-600 text-white"
-                  : "text-neutral-600 dark:text-neutral-300 hover:bg-white dark:hover:bg-neutral-900"
+                  ? "glass-tab-active"
+                  : "text-neutral-600 dark:text-neutral-300"
               }`}
             >
               {label}
@@ -226,7 +234,7 @@ export default function RewriteTab({
                 ? "Type or paste text, then tap a style below…"
                 : "Type or paste text to translate…"
             }
-            className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
           />
         </label>
         <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
@@ -244,10 +252,10 @@ export default function RewriteTab({
                   disabled={loading || !hasKey}
                   onClick={() => void runRewrite(m)}
                   aria-pressed={mode === m && Boolean(result)}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  className={`chip-glass px-4 py-2 text-sm font-semibold ${
                     mode === m && result
-                      ? "bg-emerald-600 text-white"
-                      : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-emerald-50 dark:hover:bg-emerald-950 hover:text-emerald-700 dark:hover:text-emerald-300"
+                      ? "chip-glass-active"
+                      : "text-neutral-700 dark:text-neutral-200"
                   }`}
                 >
                   {m}
@@ -262,7 +270,7 @@ export default function RewriteTab({
               <select
                 value={targetLanguage}
                 onChange={(e) => setTargetLanguage(e.target.value)}
-                className="w-full rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
               >
                 {LANGUAGES.map((language) => (
                   <option key={language} value={language}>
@@ -275,7 +283,7 @@ export default function RewriteTab({
               type="button"
               disabled={loading || !hasKey}
               onClick={() => void runTranslate()}
-              className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className={`btn-glass btn-glass-primary px-6 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${loading ? "btn-loading" : ""}`}
             >
               {loading ? "Translating…" : "Translate"}
             </button>
@@ -302,7 +310,7 @@ export default function RewriteTab({
       </section>
 
       {result && (
-        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+        <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
               {segment === "translate" ? "Translation" : "Rewritten"} ·{" "}
@@ -320,7 +328,7 @@ export default function RewriteTab({
             <button
               type="button"
               onClick={useAsInput}
-              className="rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              className="btn-glass btn-glass-primary px-5 py-2.5 text-sm font-semibold text-white"
             >
               Insert ↑ use as input
             </button>
@@ -332,7 +340,7 @@ export default function RewriteTab({
                   ? runTranslate()
                   : runRewrite(mode))
               }
-              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-glass px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
               ↻ Regenerate
             </button>

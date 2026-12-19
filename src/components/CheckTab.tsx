@@ -261,7 +261,7 @@ export default function CheckTab({
           <button
             type="button"
             onClick={() => setDictWord(word)}
-            className="rounded px-0.5 underline decoration-emerald-300 decoration-dotted underline-offset-4 transition hover:bg-emerald-50 dark:hover:bg-emerald-950"
+            className="rounded px-0.5 underline decoration-emerald-300 decoration-dotted underline-offset-4"
             title={`Tap for dictionary: ${word}`}
           >
             {word}
@@ -273,31 +273,56 @@ export default function CheckTab({
   }
 
   const selectClass =
-    "w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
+    "w-full glass-input rounded-2xl border px-3 py-2.5 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
 
   return (
     <div className="space-y-4">
+      {/* Compact hero strip — reference-style frosted panel, slim so
+          the textarea stays reachable without much scrolling. */}
+      <section className="glass-hero relative overflow-hidden rounded-[28px] px-4 py-3.5">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-emerald-700 dark:text-amber-200/90">
+              <span className="accent-dot bg-amber-400 text-amber-400" aria-hidden="true" />
+              Writing studio
+            </p>
+            <h2 className="mt-0.5 truncate text-[19px] font-extrabold sm:text-xl leading-tight tracking-tight">
+              Write clearly, beautifully.
+            </h2>
+            <p className="mt-0.5 truncate text-xs text-neutral-600 dark:text-neutral-300">
+              Free basic check · AI for depth
+            </p>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.svg"
+            alt=""
+            width={52}
+            height={52}
+            className="h-[52px] w-[52px] shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-white/50 dark:ring-white/25"
+          />
+        </div>
+      </section>
       {!hasKey && (
-        <section className="rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950 p-4 shadow-sm sm:p-5">
+        <section className="glass-card-accent rounded-[28px] p-4 sm:p-5">
           <h2 className="font-bold text-emerald-900 dark:text-emerald-100">
             Free basic check works now — no key needed
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
-            Tap <strong>Free basic check</strong> for instant spelling and
-            grammar fixes on your phone. For deep AI corrections and
-            Continue writing, add a free AI key (Gemini, Groq or
-            OpenRouter) in Settings — it stays in this browser only.
+            Tap <strong>Basic check · FREE</strong> for instant fixes. For
+            deep AI corrections, add a free key (Gemini, Groq or
+            OpenRouter) in Settings.
           </p>
           <button
             type="button"
             onClick={onOpenSettings}
-            className="mt-3 rounded-full bg-emerald-600 px-5 py-2.5 font-semibold text-white transition hover:bg-emerald-700"
+            className="btn-glass btn-glass-primary mt-2.5 inline-flex h-11 items-center justify-center px-5 font-bold"
           >
             Open Settings
           </button>
         </section>
       )}
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <div className="grid grid-cols-3 gap-2">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
@@ -355,18 +380,26 @@ export default function CheckTab({
             rows={7}
             maxLength={8000}
             placeholder="Type or paste your text here, in any language…"
-            className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
           />
         </label>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500 dark:text-neutral-400">
-          <span>
-            {stats.words} words · {stats.sentences} sentences ·{" "}
-            {stats.characters} characters
+        <div className="glass-stats mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-3 py-2 text-sm text-neutral-500 dark:text-neutral-400">
+          <span className="flex items-center gap-1.5">
+            <span className="accent-dot bg-emerald-400 text-emerald-400" aria-hidden="true" />
+            <strong className="font-bold text-neutral-800 dark:text-neutral-100">{stats.words}</strong> words
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="accent-dot bg-amber-400 text-amber-400" aria-hidden="true" />
+            <strong className="font-bold text-neutral-800 dark:text-neutral-100">{stats.sentences}</strong> sentences
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="accent-dot bg-teal-300 text-teal-300" aria-hidden="true" />
+            <strong className="font-bold text-neutral-800 dark:text-neutral-100">{stats.characters}</strong> chars
           </span>
           {context && (
             <span
-              className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
+              className="chip-glass px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200"
               title={CONTEXT_HINTS[context]}
             >
               {context} writing
@@ -377,52 +410,79 @@ export default function CheckTab({
               type="checkbox"
               checked={autoCheck}
               onChange={(e) => setAutoCheck(e.target.checked)}
-              className="h-4 w-4 accent-emerald-600"
+              className="glass-switch"
             />
             Auto-check
           </label>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={runFreeBasicCheck}
-            className={
-              hasKey
-                ? "flex-1 rounded-full border border-emerald-600 px-5 py-3 font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950 sm:flex-none"
-                : "flex-1 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700 sm:flex-none"
-            }
-          >
-            Free basic check
-          </button>
-          <button
-            type="button"
-            onClick={() => void runCheck(text, goals)}
-            disabled={loading}
-            className={
-              hasKey
-                ? "flex-1 rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
-                : "flex-1 rounded-full border border-neutral-300 dark:border-neutral-700 px-5 py-3 font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
-            }
-          >
-            {loading ? "AI checking…" : hasKey ? "✨ AI check" : "AI check (needs key)"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void runContinue()}
-            disabled={completing}
-            className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {completing ? "Writing…" : "✨ Continue"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setText(EXAMPLE)}
-            className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
-          >
-            Try an example
-          </button>
-          <ClearButton onClick={clearAll} disabled={!hasContent} />
+        <div className="mt-3 space-y-2">
+          <div className="liquid-pair grid grid-cols-2 gap-2">
+            <span className="liquid-merge" aria-hidden="true">
+              <i />
+              <i />
+            </span>
+            <button
+              type="button"
+              onClick={() => void runCheck(text, goals)}
+              disabled={loading}
+              className={`btn-glass inline-flex h-[52px] min-w-0 items-center justify-center gap-1.5 px-2 text-sm font-bold sm:px-3 sm:text-[15px] ${
+                hasKey
+                  ? "btn-glass-primary"
+                  : "text-neutral-700 dark:text-neutral-200"
+              } ${loading ? "btn-loading" : ""}`}
+            >
+              <span className="truncate">
+                {loading
+                  ? "AI checking…"
+                  : hasKey
+                    ? "✨ AI check"
+                    : "AI check · key"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={runFreeBasicCheck}
+              className={`btn-glass inline-flex h-[52px] min-w-0 items-center justify-center gap-1.5 px-2 text-sm font-bold sm:px-3 sm:text-[15px] ${
+                hasKey
+                  ? "btn-glass-accent text-emerald-800 dark:text-emerald-200"
+                  : "btn-glass-primary"
+              }`}
+            >
+              <span className="truncate">Basic check</span>
+              <span
+                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide ${
+                  hasKey
+                    ? "bg-emerald-600/15 text-emerald-800 dark:bg-emerald-300/20 dark:text-emerald-100"
+                    : "bg-white/25 text-white dark:bg-emerald-950/10 dark:text-emerald-950"
+                }`}
+              >
+                FREE
+              </span>
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void runContinue()}
+              disabled={completing}
+              className={`btn-glass inline-flex h-12 min-w-0 flex-1 items-center justify-center px-3 text-sm font-semibold text-neutral-700 dark:text-neutral-200 ${
+                completing ? "btn-loading" : ""
+              }`}
+            >
+              <span className="truncate">
+                {completing ? "Writing…" : "✨ Continue"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setText(EXAMPLE)}
+              className="btn-glass inline-flex h-12 min-w-0 flex-1 items-center justify-center px-3 text-sm font-semibold text-neutral-700 dark:text-neutral-200"
+            >
+              <span className="truncate">Try example</span>
+            </button>
+            <ClearButton onClick={clearAll} disabled={!hasContent} />
+          </div>
         </div>
         <p className="mt-2 text-xs text-neutral-400 dark:text-neutral-500">
           Free basic check is instant, on your phone, no key or limit.
@@ -437,7 +497,7 @@ export default function CheckTab({
       </section>
 
       {(continuation || completing) && (
-        <section className="rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+        <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
             ✨ Continue writing
             {completing && (
@@ -460,7 +520,7 @@ export default function CheckTab({
               type="button"
               onClick={insertContinuation}
               disabled={completing || !continuation.trim()}
-              className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-glass btn-glass-primary px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               Insert
             </button>
@@ -469,7 +529,7 @@ export default function CheckTab({
               type="button"
               onClick={() => void runContinue()}
               disabled={completing}
-              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-glass px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
               ↻ Regenerate
             </button>
@@ -480,7 +540,7 @@ export default function CheckTab({
                 setCompleting(false);
                 setContinuation("");
               }}
-              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              className="btn-glass px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200"
             >
               Discard
             </button>
@@ -490,31 +550,31 @@ export default function CheckTab({
 
       {result && (
         <>
-          <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+          <section className="glass-card rounded-[28px] p-4 sm:p-5">
             <ScoreBars scores={result.scores} />
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              <span className="rounded-full bg-emerald-600 px-3 py-1 font-semibold text-white">
+              <span className="btn-glass btn-glass-primary inline-flex items-center px-3 py-1 font-semibold">
                 {result.source === "basic"
                   ? "Free basic check · on your phone"
                   : "✨ AI check"}
               </span>
               {result.context && (
-                <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-neutral-700 dark:text-neutral-200">
+                <span className="chip-glass px-3 py-1 text-neutral-700 dark:text-neutral-200">
                   {result.context} writing
                 </span>
               )}
-              <span className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 font-medium text-emerald-800 dark:text-emerald-200">
+              <span className="chip-glass px-3 py-1 font-medium text-emerald-800 dark:text-emerald-200">
                 Tone: {result.tone}
               </span>
-              <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-neutral-700 dark:text-neutral-200">
+              <span className="chip-glass px-3 py-1 text-neutral-700 dark:text-neutral-200">
                 {result.issues.length}{" "}
                 {result.issues.length === 1 ? "fix" : "fixes"}
               </span>
-              <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-neutral-700 dark:text-neutral-200">
+              <span className="chip-glass px-3 py-1 text-neutral-700 dark:text-neutral-200">
                 Readability: {stats.readabilityLabel}
                 {stats.readability !== null ? ` (${stats.readability})` : ""}
               </span>
-              <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-neutral-700 dark:text-neutral-200">
+              <span className="chip-glass px-3 py-1 text-neutral-700 dark:text-neutral-200">
                 Reading time: {formatReadingTime(stats.readingTimeSeconds)}
               </span>
             </div>
@@ -527,7 +587,7 @@ export default function CheckTab({
             )}
           </section>
 
-          <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+          <section className="glass-card rounded-[28px] p-4 sm:p-5">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Text versions">
               {VIEWS.map(([key, label]) => (
                 <button
@@ -536,10 +596,10 @@ export default function CheckTab({
                   role="tab"
                   aria-selected={view === key}
                   onClick={() => setView(key)}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                  className={`chip-glass px-3.5 py-1.5 text-sm font-semibold ${
                     view === key
-                      ? "bg-emerald-600 text-white"
-                      : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+                      ? "chip-glass-active"
+                      : "text-neutral-700 dark:text-neutral-200"
                   }`}
                 >
                   {label}
@@ -560,7 +620,7 @@ export default function CheckTab({
               <button
                 type="button"
                 onClick={() => setText(displayedText)}
-                className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                className="btn-glass btn-glass-primary px-4 py-2 text-sm font-semibold text-white"
               >
                 Use this text
               </button>
@@ -568,7 +628,7 @@ export default function CheckTab({
             </div>
           </section>
 
-          <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+          <section className="glass-card rounded-[28px] p-4 sm:p-5">
             <h2 className="text-lg font-bold">
               Fixes explained{" "}
               <span className="text-sm font-medium text-neutral-400 dark:text-neutral-500">
@@ -584,7 +644,7 @@ export default function CheckTab({
                 {result.issues.map((issue, i) => (
                   <li
                     key={i}
-                    className="rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-3"
+                    className="glass-row rounded-2xl p-3"
                   >
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="rounded-full bg-red-100 dark:bg-red-900 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300">

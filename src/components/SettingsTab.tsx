@@ -212,7 +212,7 @@ export default function SettingsTab({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
+    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
@@ -260,7 +260,7 @@ export default function SettingsTab({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <h2 className="text-lg font-bold">Your AI key</h2>
         <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
           This app is free and open source. The site owner provides{" "}
@@ -288,10 +288,10 @@ export default function SettingsTab({
                     type="button"
                     onClick={() => choosePreset(p.id)}
                     aria-pressed={selected}
-                    className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-sm font-semibold transition ${
+                    className={`btn-glass btn-glass-rect flex min-h-11 items-center justify-center gap-1.5 px-2 py-2 text-sm font-semibold ${
                       selected
-                        ? "border-emerald-600 bg-emerald-600 text-white"
-                        : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                        ? "btn-glass-primary"
+                        : "text-neutral-700 dark:text-neutral-200"
                     }`}
                   >
                     {p.label}
@@ -370,12 +370,12 @@ export default function SettingsTab({
 
           <div>
             <span className={labelClass}>Model</span>
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2 glass-input rounded-2xl border px-3 py-2.5">
               <span className="min-w-0 truncate font-medium">
                 {settings.model || "No model chosen"}
               </span>
               {currentIsFree && (
-                <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                   FREE
                 </span>
               )}
@@ -392,7 +392,7 @@ export default function SettingsTab({
                 type="button"
                 onClick={handleLoadModels}
                 disabled={loadingModels}
-                className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                className="btn-glass btn-glass-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
               >
                 {loadingModels
                   ? "Loading models…"
@@ -404,7 +404,7 @@ export default function SettingsTab({
                 <button
                   type="button"
                   onClick={() => setShowModelList((v) => !v)}
-                  className="rounded-full border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                  className="btn-glass btn-glass-accent px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"
                 >
                   {showModelList ? "Hide list" : "Choose model"}
                 </button>
@@ -412,7 +412,7 @@ export default function SettingsTab({
               <button
                 type="button"
                 onClick={() => setManualModel((v) => !v)}
-                className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-600 dark:text-neutral-300 transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                className="btn-glass px-4 py-2 text-sm font-semibold text-neutral-600 dark:text-neutral-300"
               >
                 {manualModel ? "Hide manual typing" : "Type manually"}
               </button>
@@ -454,14 +454,14 @@ export default function SettingsTab({
 
             {models && showModelList && (
               <div className="mt-2">
-                <div className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                <div className="glass-row overflow-hidden rounded-2xl">
                   {displayModels.map(({ label, note, free, model: m }) => {
                     if (!m) {
                       return (
                         <div
                           key={label}
                           aria-disabled="true"
-                          className="flex w-full items-center justify-between gap-2 bg-neutral-50 dark:bg-neutral-800/50 px-3 py-2.5 text-left opacity-60"
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left opacity-60"
                         >
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-medium text-neutral-400 dark:text-neutral-500">
@@ -481,10 +481,8 @@ export default function SettingsTab({
                         key={m.id}
                         type="button"
                         onClick={() => chooseModel(m.id)}
-                        className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
-                          selected
-                            ? "bg-emerald-50 dark:bg-emerald-950"
-                            : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                        className={`glass-row-btn flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left ${
+                          selected ? "glass-row-selected" : ""
                         }`}
                       >
                         <span className="min-w-0">
@@ -501,7 +499,7 @@ export default function SettingsTab({
                           )}
                         </span>
                         {(free || m.free) && (
-                          <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                          <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                             FREE
                           </span>
                         )}
@@ -515,7 +513,7 @@ export default function SettingsTab({
                       None of the recommended models are available with this
                       provider/key, so here are free models instead:
                     </p>
-                    <div className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                    <div className="glass-row overflow-hidden rounded-2xl">
                       {freeFallback.map(({ label, model: m }) => {
                         if (!m) return null;
                         const selected = m.id === settings.model;
@@ -524,10 +522,8 @@ export default function SettingsTab({
                             key={m.id}
                             type="button"
                             onClick={() => chooseModel(m.id)}
-                            className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
-                              selected
-                                ? "bg-emerald-50 dark:bg-emerald-950"
-                                : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                            className={`glass-row-btn flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left ${
+                              selected ? "glass-row-selected" : ""
                             }`}
                           >
                             <span className="min-w-0">
@@ -541,7 +537,7 @@ export default function SettingsTab({
                                 </span>
                               )}
                             </span>
-                            <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                            <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
                               FREE
                             </span>
                           </button>
@@ -566,7 +562,7 @@ export default function SettingsTab({
           <button
             type="button"
             onClick={handleSave}
-            className="rounded-full bg-emerald-600 px-5 py-2.5 font-semibold text-white transition hover:bg-emerald-700"
+            className="btn-glass btn-glass-primary px-5 py-2.5 font-semibold text-white"
           >
             {saved ? "Saved ✓" : "Save"}
           </button>
@@ -574,14 +570,14 @@ export default function SettingsTab({
             type="button"
             onClick={() => void handleTest()}
             disabled={testing}
-            className="rounded-full border border-emerald-600 px-5 py-2.5 font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950 disabled:opacity-60"
+            className="btn-glass btn-glass-accent px-5 py-2.5 font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-60"
           >
             {testing ? "Testing…" : "Test connection"}
           </button>
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-full border border-red-200 dark:border-red-900 px-5 py-2.5 font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950"
+            className="btn-glass btn-glass-danger px-5 py-2.5 font-semibold text-red-600 dark:text-red-400"
           >
             Clear key
           </button>
@@ -600,7 +596,7 @@ export default function SettingsTab({
         )}
       </section>
 
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <h3 className="font-bold">How to get a key</h3>
         <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
           <li>

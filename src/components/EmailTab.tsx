@@ -171,14 +171,14 @@ export default function EmailTab({
   );
 
   const inputClass =
-    "w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
+    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
 
   return (
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <h2 className="text-lg font-bold">Write a professional email</h2>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
           Write your idea in simple words. The AI will make it professional.
@@ -237,7 +237,7 @@ export default function EmailTab({
             rows={5}
             maxLength={4000}
             placeholder="e.g. I want one day off next Friday because I have a doctor appointment. I will finish my work before."
-            className="w-full resize-y rounded-2xl border bg-transparent dark:bg-neutral-800/40 border-neutral-300 dark:border-neutral-700 p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900"
           />
         </label>
 
@@ -246,7 +246,7 @@ export default function EmailTab({
             type="button"
             onClick={() => void generate()}
             disabled={loading}
-            className="flex-1 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+            className={`btn-glass btn-glass-primary inline-flex h-[52px] min-w-0 flex-1 items-center justify-center px-6 font-bold sm:flex-none ${loading ? "btn-loading" : ""}`}
           >
             {loading ? "Writing…" : "Write my email"}
           </button>
@@ -259,7 +259,7 @@ export default function EmailTab({
             <button
               type="button"
               onClick={cancel}
-              className="rounded-full border border-red-300 dark:border-red-800 px-5 py-3 font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950"
+              className="btn-glass btn-glass-danger inline-flex h-12 items-center justify-center px-5 font-semibold text-red-600 dark:text-red-400"
             >
               Cancel
             </button>
@@ -304,7 +304,7 @@ export default function EmailTab({
       </section>
 
       {loading && partial && (partial.subject || partial.body) && (
-        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+        <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <p className={labelClass}>Subject</p>
           <p className="text-lg font-bold">
             {partial.subject || "Writing subject…"}
@@ -318,7 +318,7 @@ export default function EmailTab({
       )}
 
       {result && (
-        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+        <section className="glass-card rounded-[28px] p-4 sm:p-5">
           <p className={labelClass}>Subject</p>
           <p className="text-lg font-bold">{subject}</p>
           {result.alternativeSubjects.length > 0 && (
@@ -334,10 +334,10 @@ export default function EmailTab({
                       key={s}
                       type="button"
                       onClick={() => setSubject(s)}
-                      className={`rounded-full px-3 py-1.5 text-sm transition ${
+                      className={`chip-glass max-w-full truncate px-3 py-1.5 text-sm ${
                         subject === s
-                          ? "bg-emerald-600 font-semibold text-white"
-                          : "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+                          ? "chip-glass-active font-semibold"
+                          : "text-neutral-700 dark:text-neutral-200"
                       }`}
                     >
                       {s}

@@ -40,14 +40,14 @@ export default function DictionaryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Dictionary: ${word}`}
       onClick={onClose}
     >
       <div
-        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white dark:bg-neutral-900 p-5 shadow-xl sm:rounded-3xl"
+        className="glass-card max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[28px] p-5 sm:rounded-[28px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -63,7 +63,7 @@ export default function DictionaryModal({
             type="button"
             onClick={onClose}
             aria-label="Close dictionary"
-            className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1 text-lg leading-none text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+            className="glass-icon-btn flex h-9 w-9 items-center justify-center text-lg leading-none text-neutral-600 dark:text-neutral-300"
           >
             ×
           </button>
@@ -87,7 +87,7 @@ export default function DictionaryModal({
                   {result.synonyms.map((s) => (
                     <span
                       key={s}
-                      className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 text-sm text-emerald-800 dark:text-emerald-200"
+                      className="chip-glass px-2.5 py-1 text-sm text-emerald-800 dark:text-emerald-200"
                     >
                       {s}
                     </span>

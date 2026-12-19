@@ -50,14 +50,14 @@ export default function SavedTab({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+      <section className="glass-card rounded-[28px] p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Saved</h2>
           {!empty && (
             <button
               type="button"
               onClick={onClearAll}
-              className="rounded-full border border-red-200 dark:border-red-900 px-3.5 py-1.5 text-sm font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950"
+              className="btn-glass btn-glass-danger px-3.5 py-1.5 text-sm font-semibold text-red-600 dark:text-red-400"
             >
               Clear all
             </button>
@@ -83,9 +83,15 @@ export default function SavedTab({
               {checks.map((check) => (
                 <li
                   key={check.id}
-                  className="rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-3"
+                  className="glass-row rounded-2xl p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="chip-glass flex h-10 w-10 shrink-0 items-center justify-center text-sm"
+                    >
+                      ✓
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRestoreCheck(check)}
@@ -108,9 +114,9 @@ export default function SavedTab({
                       type="button"
                       onClick={() => onDeleteCheck(check.id)}
                       aria-label="Delete this check"
-                      className="shrink-0 rounded-full bg-white dark:bg-neutral-900 px-2.5 py-1 text-sm text-red-500 dark:text-red-400 shadow-sm transition hover:bg-red-50 dark:hover:bg-red-950"
+                      className="btn-glass btn-glass-danger flex h-9 w-9 shrink-0 items-center justify-center text-sm text-red-500 dark:text-red-400"
                     >
-                      Delete
+                      🗑️
                     </button>
                   </div>
                 </li>
@@ -128,9 +134,15 @@ export default function SavedTab({
               {emails.map((email) => (
                 <li
                   key={email.id}
-                  className="rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-3"
+                  className="glass-row rounded-2xl p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="chip-glass flex h-10 w-10 shrink-0 items-center justify-center text-sm"
+                    >
+                      ✉️
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRestoreEmail(email)}
@@ -151,9 +163,9 @@ export default function SavedTab({
                       type="button"
                       onClick={() => onDeleteEmail(email.id)}
                       aria-label="Delete this email"
-                      className="shrink-0 rounded-full bg-white dark:bg-neutral-900 px-2.5 py-1 text-sm text-red-500 dark:text-red-400 shadow-sm transition hover:bg-red-50 dark:hover:bg-red-950"
+                      className="btn-glass btn-glass-danger flex h-9 w-9 shrink-0 items-center justify-center text-sm text-red-500 dark:text-red-400"
                     >
-                      Delete
+                      🗑️
                     </button>
                   </div>
                 </li>
@@ -170,9 +182,15 @@ export default function SavedTab({
               {detects.map((detect) => (
                 <li
                   key={detect.id}
-                  className="rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-3"
+                  className="glass-row rounded-2xl p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="chip-glass flex h-10 w-10 shrink-0 items-center justify-center text-sm"
+                    >
+                      ◎
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRestoreDetect(detect)}
@@ -192,9 +210,9 @@ export default function SavedTab({
                       type="button"
                       onClick={() => onDeleteDetect(detect.id)}
                       aria-label="Delete this detection"
-                      className="shrink-0 rounded-full bg-white dark:bg-neutral-900 px-2.5 py-1 text-sm text-red-500 dark:text-red-400 shadow-sm transition hover:bg-red-50 dark:hover:bg-red-950"
+                      className="btn-glass btn-glass-danger flex h-9 w-9 shrink-0 items-center justify-center text-sm text-red-500 dark:text-red-400"
                     >
-                      Delete
+                      🗑️
                     </button>
                   </div>
                 </li>
@@ -212,9 +230,15 @@ export default function SavedTab({
               {rewrites.map((item) => (
                 <li
                   key={item.id}
-                  className="rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/60 p-3"
+                  className="glass-row rounded-2xl p-3"
                 >
                   <div className="flex items-start justify-between gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="chip-glass flex h-10 w-10 shrink-0 items-center justify-center text-sm"
+                    >
+                      ✎
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRestoreRewrite(item)}
@@ -239,9 +263,9 @@ export default function SavedTab({
                       type="button"
                       onClick={() => onDeleteRewrite(item.id)}
                       aria-label="Delete this rewrite or translation"
-                      className="shrink-0 rounded-full bg-white dark:bg-neutral-900 px-2.5 py-1 text-sm text-red-500 dark:text-red-400 shadow-sm transition hover:bg-red-50 dark:hover:bg-red-950"
+                      className="btn-glass btn-glass-danger flex h-9 w-9 shrink-0 items-center justify-center text-sm text-red-500 dark:text-red-400"
                     >
-                      Delete
+                      🗑️
                     </button>
                   </div>
                 </li>

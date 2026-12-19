@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import CheckTab from "@/components/CheckTab";
 import DetectTab from "@/components/DetectTab";
 import EmailTab from "@/components/EmailTab";
@@ -31,13 +31,13 @@ type Tab =
   | "saved"
   | "settings";
 
-const TABS: Array<[Tab, string]> = [
-  ["check", "Check"],
-  ["email", "Email"],
-  ["rewrite", "Rewrite"],
-  ["detect", "Detect"],
-  ["scan", "Scan"],
-  ["saved", "Saved"],
+const TABS: Array<[Tab, string, string]> = [
+  ["check", "Check", "✓"],
+  ["email", "Email", "✉️"],
+  ["rewrite", "Rewrite", "✎"],
+  ["detect", "Detect", "◎"],
+  ["scan", "Scan", "📷"],
+  ["saved", "Saved", "🔖"],
   // Settings is not a tab: it opens from the gear icon in the header,
   // next to the theme (dark mode) button.
 ];
@@ -51,6 +51,7 @@ export default function Home() {
   const [detects, setDetects] = useState<SavedDetect[]>([]);
   const [rewrites, setRewrites] = useState<SavedRewrite[]>([]);
   const [hasKey, setHasKey] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [restoreCheck, setRestoreCheck] = useState<{
     check: SavedCheck;
     nonce: number;
@@ -138,8 +139,35 @@ export default function Home() {
 
   const settingsOpen = tab === "settings";
 
+  // Hide the floating mobile tab bar while the on-screen keyboard is
+  // open, so it never covers the text being typed or the actions.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const onResize = () => {
+      setKeyboardOpen(window.innerHeight - viewport.height > 160);
+    };
+    viewport.addEventListener("resize", onResize);
+    return () => viewport.removeEventListener("resize", onResize);
+  }, []);
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-3 sm:px-4 sm:pt-5">
+    <>
+      <svg aria-hidden="true" className="absolute h-0 w-0">
+        <defs>
+          <filter id="bayanly-goo">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+            <feColorMatrix
+              in="blur"
+              mode="matrix"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
+              result="goo"
+            />
+            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+          </filter>
+        </defs>
+      </svg>
+      <main className="mx-auto w-full max-w-3xl px-3 pb-32 pt-3 sm:px-4 sm:pt-5 lg:max-w-4xl lg:pb-12 lg:pl-32">
       <header className="mb-3 px-1">
         <div className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,9 +176,18 @@ export default function Home() {
             alt=""
             width={36}
             height={36}
-            className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
+            className="h-10 w-10 shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-white/40 dark:ring-white/20"
           />
-          <h1 className="text-lg font-bold leading-tight">Bayanly</h1>
+          <div className="min-w-0">
+            <h1 className="flex items-center gap-2 text-lg font-bold leading-tight">
+              Bayanly
+              <span className="flex gap-1" aria-hidden="true">
+                <span className="accent-dot bg-emerald-400 text-emerald-400" />
+                <span className="accent-dot bg-amber-400 text-amber-400" />
+                <span className="accent-dot bg-teal-300 text-teal-300" />
+              </span>
+            </h1>
+          </div>
           <div className="flex-1" />
           <ThemeToggle />
           <button
@@ -159,10 +196,10 @@ export default function Home() {
             aria-label={settingsOpen ? "Close settings" : "Open settings"}
             aria-pressed={settingsOpen}
             title={settingsOpen ? "Close settings" : "Settings"}
-            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-sm transition ${
+            className={`glass-icon-btn relative flex h-10 w-10 shrink-0 items-center justify-center ${
               settingsOpen
-                ? "bg-emerald-600 text-white"
-                : "bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                ? "glass-icon-btn-active"
+                : "text-neutral-600 dark:text-neutral-300"
             }`}
           >
             <svg
@@ -190,26 +227,53 @@ export default function Home() {
         </p>
       </header>
 
-      {/* Compact one-row tab bar: 6 equal tabs fit an iPhone-width screen.
-          At 390px: 390 - 24 page padding - 8 nav padding - 5 gaps = 353,
-          so each tab is ~59px wide (at 360px, ~54px). */}
+      {/* Liquid Glass navigation: floating bottom pill on mobile
+          (hides while the keyboard is open), slim left icon sidebar
+          on desktop. Animated sliding active indicator. */}
       <nav
-        className="mb-4 flex gap-px rounded-full bg-white dark:bg-neutral-900 p-1 shadow-sm sm:gap-1"
         aria-label="Main tabs"
+        className={`glass-pillbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex p-1.5 transition duration-300 lg:inset-x-auto lg:bottom-auto lg:left-5 lg:top-1/2 lg:w-[78px] lg:-translate-y-1/2 lg:flex-col lg:rounded-[28px] lg:p-2 ${
+          keyboardOpen
+            ? "max-lg:pointer-events-none max-lg:translate-y-[150%] max-lg:opacity-0"
+            : ""
+        }`}
       >
-        {TABS.map(([key, label]) => (
+        <span
+          aria-hidden="true"
+          className="glass-tab-indicator glass-nav-indicator"
+          style={
+            {
+              "--tab-index": Math.max(
+                0,
+                TABS.findIndex(([key]) => key === tab),
+              ),
+              opacity: settingsOpen ? 0 : 1,
+            } as CSSProperties
+          }
+        >
+          <span key={tab} className="nav-blob-layer" aria-hidden="true">
+            <span className="nav-blob" />
+            <span className="nav-satellite" />
+          </span>
+        </span>
+        {TABS.map(([key, label, icon]) => (
           <button
             key={key}
             type="button"
             onClick={() => setTab(key)}
             aria-current={tab === key ? "page" : undefined}
-            className={`flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-0 text-[11px] font-semibold leading-none tracking-tight transition min-[400px]:text-xs sm:h-11 sm:px-2 sm:text-sm sm:tracking-normal ${
+            className={`glass-tab flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0 leading-none lg:h-16 lg:flex-none ${
               tab === key
-                ? "bg-emerald-600 text-white"
-                : "text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                ? "glass-tab-active"
+                : "text-neutral-600 dark:text-neutral-300"
             }`}
           >
-            {label}
+            <span aria-hidden="true" className="text-[15px] leading-none">
+              {icon}
+            </span>
+            <span className="whitespace-nowrap text-[10px] font-semibold tracking-tight">
+              {label}
+            </span>
           </button>
         ))}
       </nav>
@@ -360,5 +424,6 @@ export default function Home() {
         browser.
       </footer>
     </main>
+    </>
   );
 }

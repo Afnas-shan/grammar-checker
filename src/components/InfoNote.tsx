@@ -48,7 +48,7 @@ export default function InfoNote({
           aria-expanded={false}
           aria-label={label}
           title={label}
-          className={`flex h-7 w-7 items-center justify-center rounded-full border text-sm font-semibold transition ${buttonClass}`}
+          className={`glass-icon-btn flex h-8 w-8 items-center justify-center text-sm font-semibold ${buttonClass}`}
         >
           ⓘ
         </button>
@@ -67,7 +67,7 @@ export default function InfoNote({
         aria-expanded={true}
         aria-label={`Hide: ${label}`}
         title="Hide"
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition ${buttonClass}`}
+        className={`glass-icon-btn flex h-8 w-8 shrink-0 items-center justify-center text-sm font-semibold ${buttonClass}`}
       >
         ⓘ
       </button>
