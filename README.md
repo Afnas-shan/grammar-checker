@@ -72,7 +72,8 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - ⚠️ **Honest warning:** this is only an **estimate**, not proof. AI detectors are often wrong — human writing can look like AI, and AI writing can look human. Never use the result alone to accuse or punish anyone at school or work. Longer text (100+ words) gives a better estimate than short text.
 
 **Settings tab**
-- Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider), and pick a model
+- Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
+- Tap **Load all models** to see every model your key can use — search the list and tap one to choose it (free models are marked **FREE**); typing a model name manually is still possible
 - Save, clear, and test your connection
 
 **Saved tab**
@@ -204,6 +205,7 @@ grammar-checker/
 │   │       ├── detect/route.ts # AI-or-human estimate
 │   │       ├── rewrite/route.ts # AI rewrite styles
 │   │       ├── translate/route.ts # AI translation
+│       ├── models/route.ts   # List models for visitor's key
 │   │       └── test/route.ts   # Test visitor's API key
 │   ├── components/
 │   │   ├── CheckTab.tsx        # Check tab UI

@@ -102,6 +102,13 @@ export interface TextStats {
   readabilityLabel: string;
 }
 
+export interface ModelInfo {
+  id: string;
+  name: string;
+  free: boolean;
+  contextLength: number | null;
+}
+
 export interface AiSettings {
   apiKey: string;
   baseUrl: string;

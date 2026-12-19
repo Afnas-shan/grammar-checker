@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { postJson } from "@/lib/api-client";
 import {
   DEFAULT_SETTINGS,
@@ -8,7 +8,7 @@ import {
   loadSettings,
   saveSettings,
 } from "@/lib/storage";
-import type { AiSettings } from "@/lib/types";
+import type { AiSettings, ModelInfo } from "@/lib/types";
 
 const PRESETS = [
   {
@@ -36,6 +36,15 @@ const PRESETS = [
 
 type PresetId = (typeof PRESETS)[number]["id"];
 
+/** Cache key for the model list: base URL + a hash of the key (never the key). */
+function modelsCacheKey(baseUrl: string, apiKey: string): string {
+  let hash = 5381;
+  for (let i = 0; i < apiKey.length; i++) {
+    hash = ((hash << 5) + hash + apiKey.charCodeAt(i)) >>> 0;
+  }
+  return `grammar-checker:models:${baseUrl}:${hash.toString(36)}`;
+}
+
 function presetFor(baseUrl: string): PresetId {
   const match = PRESETS.find((p) => p.baseUrl && p.baseUrl === baseUrl);
   return match ? match.id : "custom";
@@ -54,6 +63,56 @@ export default function SettingsTab({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [models, setModels] = useState<ModelInfo[] | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [modelSearch, setModelSearch] = useState("");
+  const [showModelList, setShowModelList] = useState(false);
+  const [manualModel, setManualModel] = useState(false);
+  const autoLoadedFor = useRef<string | null>(null);
+
+  const loadModels = useCallback(async (current: AiSettings) => {
+    if (!current.apiKey.trim()) {
+      setModelsError("Paste your API key first, then load the model list.");
+      return;
+    }
+    // Use the session cache when this key + base URL was already loaded.
+    const cacheKey = modelsCacheKey(current.baseUrl.trim(), current.apiKey.trim());
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as ModelInfo[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setModels(parsed);
+          setModelsError(null);
+          setShowModelList(true);
+          return;
+        }
+      }
+    } catch {
+      /* cache is optional */
+    }
+    setLoadingModels(true);
+    setModelsError(null);
+    try {
+      const data = await postJson<{ models: ModelInfo[] }>("/api/models", {});
+      setModels(data.models);
+      setShowModelList(true);
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify(data.models));
+      } catch {
+        /* cache is optional */
+      }
+    } catch (err) {
+      setModelsError(
+        err instanceof Error
+          ? err.message
+          : "Could not load the model list. Try again.",
+      );
+    } finally {
+      setLoadingModels(false);
+    }
+  }, []);
 
   useEffect(() => {
     // Browser-only storage can only be read after mount.
@@ -61,12 +120,26 @@ export default function SettingsTab({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSettings(loaded);
     setPreset(presetFor(loaded.baseUrl));
-  }, []);
+    // Auto-load the model list once when a key is already saved.
+    const fingerprint = `${loaded.baseUrl}|${loaded.apiKey}`;
+    if (loaded.apiKey.trim() && autoLoadedFor.current !== fingerprint) {
+      autoLoadedFor.current = fingerprint;
+      void loadModels(loaded);
+    }
+  }, [loadModels]);
+
+  function clearModelList() {
+    setModels(null);
+    setModelsError(null);
+    setModelSearch("");
+    setShowModelList(false);
+  }
 
   function choosePreset(id: PresetId) {
     setPreset(id);
     setSaved(false);
     setTestResult(null);
+    clearModelList();
     const chosen = PRESETS.find((p) => p.id === id);
     if (chosen && id !== "custom") {
       setSettings((prev) => ({
@@ -81,18 +154,40 @@ export default function SettingsTab({
     setSettings((prev) => ({ ...prev, ...patch }));
     setSaved(false);
     setTestResult(null);
+    // A different key or base URL can mean a different model list.
+    if (patch.apiKey !== undefined || patch.baseUrl !== undefined) {
+      clearModelList();
+    }
   }
 
-  function handleSave() {
+  function saveWith(next: AiSettings) {
     const cleaned: AiSettings = {
-      apiKey: settings.apiKey.trim(),
-      baseUrl: settings.baseUrl.trim() || DEFAULT_SETTINGS.baseUrl,
-      model: settings.model.trim() || DEFAULT_SETTINGS.model,
+      apiKey: next.apiKey.trim(),
+      baseUrl: next.baseUrl.trim() || DEFAULT_SETTINGS.baseUrl,
+      model: next.model.trim() || DEFAULT_SETTINGS.model,
     };
     setSettings(cleaned);
     saveSettings(cleaned);
     setSaved(true);
     onSettingsChange(Boolean(cleaned.apiKey));
+    return cleaned;
+  }
+
+  function handleSave() {
+    saveWith(settings);
+  }
+
+  function handleLoadModels() {
+    // Save first so the request uses exactly what is on screen.
+    const cleaned = saveWith(settings);
+    void loadModels(cleaned);
+  }
+
+  function chooseModel(modelId: string) {
+    saveWith({ ...settings, model: modelId });
+    setTestResult(null);
+    setShowModelList(false);
+    setManualModel(false);
   }
 
   function handleClear() {
@@ -101,6 +196,8 @@ export default function SettingsTab({
     setPreset("openai");
     setSaved(false);
     setTestResult(null);
+    clearModelList();
+    setManualModel(false);
     onSettingsChange(false);
   }
 
@@ -138,6 +235,19 @@ export default function SettingsTab({
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
+
+  // Current model pinned first, then free models, then alphabetical.
+  const filteredModels = (models ?? [])
+    .filter((m) => {
+      const q = modelSearch.trim().toLowerCase();
+      return !q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
+    })
+    .sort((a, b) => {
+      if (a.id === settings.model) return -1;
+      if (b.id === settings.model) return 1;
+      if (a.free !== b.free) return a.free ? -1 : 1;
+      return a.id.localeCompare(b.id);
+    });
 
   return (
     <div className="space-y-4">
@@ -210,26 +320,151 @@ export default function SettingsTab({
             />
           </label>
 
-          <label className="block">
+          <div>
             <span className={labelClass}>Model</span>
-            <input
-              type="text"
-              value={settings.model}
-              onChange={(e) => update({ model: e.target.value })}
-              placeholder="gpt-4o-mini"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-              list="model-suggestions"
-              className={inputClass}
-            />
-            <datalist id="model-suggestions">
-              <option value="gpt-4o-mini" />
-              <option value="gpt-4o" />
-              <option value="openai/gpt-4o-mini" />
-              <option value="openai/gpt-4o" />
-            </datalist>
-          </label>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5">
+              <span className="min-w-0 truncate font-medium">
+                {settings.model || "No model chosen"}
+              </span>
+              {models?.find((m) => m.id === settings.model)?.free && (
+                <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                  FREE
+                </span>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleLoadModels}
+                disabled={loadingModels}
+                className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {loadingModels
+                  ? "Loading models…"
+                  : models
+                    ? "Reload model list"
+                    : "Load all models"}
+              </button>
+              {models && (
+                <button
+                  type="button"
+                  onClick={() => setShowModelList((v) => !v)}
+                  className="rounded-full border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950"
+                >
+                  {showModelList ? "Hide list" : `Choose model (${models.length})`}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setManualModel((v) => !v)}
+                className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-600 dark:text-neutral-300 transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              >
+                {manualModel ? "Hide manual typing" : "Type manually"}
+              </button>
+            </div>
+
+            {!models && !loadingModels && !modelsError && (
+              <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+                Tap “Load all models” to see every model your key can use —
+                no typing needed.
+              </p>
+            )}
+
+            {modelsError && (
+              <p className="mt-2 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
+                {modelsError}{" "}
+                <button
+                  type="button"
+                  onClick={handleLoadModels}
+                  className="font-semibold underline"
+                >
+                  Try again
+                </button>
+              </p>
+            )}
+
+            {manualModel && (
+              <input
+                type="text"
+                value={settings.model}
+                onChange={(e) => update({ model: e.target.value })}
+                placeholder="gpt-4o-mini"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Model name (manual)"
+                className={`${inputClass} mt-2`}
+              />
+            )}
+
+            {models && showModelList && (
+              <div className="mt-2">
+                <input
+                  type="search"
+                  value={modelSearch}
+                  onChange={(e) => setModelSearch(e.target.value)}
+                  placeholder="Search models…"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-label="Search models"
+                  className={inputClass}
+                />
+                <div className="mt-2 max-h-72 overflow-y-auto rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                  {filteredModels.length === 0 ? (
+                    <p className="p-3 text-sm text-neutral-500 dark:text-neutral-400">
+                      No models match “{modelSearch}”.
+                    </p>
+                  ) : (
+                    filteredModels.slice(0, 200).map((m) => {
+                      const selected = m.id === settings.model;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => chooseModel(m.id)}
+                          className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition ${
+                            selected
+                              ? "bg-emerald-50 dark:bg-emerald-950"
+                              : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium">
+                              {selected ? "✓ " : ""}
+                              {m.name}
+                            </span>
+                            {m.name !== m.id && (
+                              <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
+                                {m.id}
+                              </span>
+                            )}
+                            {m.contextLength && (
+                              <span className="block text-xs text-neutral-400 dark:text-neutral-500">
+                                Context: {m.contextLength.toLocaleString()} tokens
+                              </span>
+                            )}
+                          </span>
+                          {m.free && (
+                            <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                              FREE
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+                {filteredModels.length > 200 && (
+                  <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+                    Showing first 200 of {filteredModels.length} — search to
+                    narrow the list.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">

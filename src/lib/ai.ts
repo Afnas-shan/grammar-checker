@@ -288,6 +288,91 @@ export async function testConnection(
   return { ok: true, message: `Connection works. Your key was accepted.${modelNote}` };
 }
 
+export interface ProviderModel {
+  id: string;
+  name: string;
+  free: boolean;
+  contextLength: number | null;
+}
+
+function isZeroPrice(value: unknown): boolean {
+  if (typeof value === "number") return value === 0;
+  if (typeof value === "string") return Number(value) === 0 && value.trim() !== "";
+  return false;
+}
+
+/** List models the visitor's key can use, from the provider's /models endpoint. */
+export async function listModels(
+  config: AiConfig,
+): Promise<{ models: ProviderModel[] }> {
+  const response = await providerFetch(config, "/models", { method: "GET" });
+  if (!response.ok) {
+    await throwForProviderError(response);
+  }
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new AiError(
+      "The AI provider did not return a model list. You can type the model name manually instead.",
+      502,
+    );
+  }
+  const rawList = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { data?: unknown })?.data)
+      ? ((data as { data: unknown[] }).data)
+      : Array.isArray((data as { models?: unknown })?.models)
+        ? ((data as { models: unknown[] }).models)
+        : null;
+  if (!rawList) {
+    throw new AiError(
+      "The AI provider did not return a model list. You can type the model name manually instead.",
+      502,
+    );
+  }
+  const seen = new Set<string>();
+  const models: ProviderModel[] = [];
+  for (const entry of rawList.slice(0, 1000)) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const m = entry as Record<string, unknown>;
+    const id = typeof m.id === "string" ? m.id.trim().slice(0, 200) : "";
+    if (!id || seen.has(id) || /\s/.test(id)) continue;
+    seen.add(id);
+    const pricing =
+      typeof m.pricing === "object" && m.pricing !== null
+        ? (m.pricing as Record<string, unknown>)
+        : null;
+    const free =
+      id.endsWith(":free") ||
+      (pricing !== null &&
+        isZeroPrice(pricing.prompt) &&
+        isZeroPrice(pricing.completion));
+    const contextRaw = m.context_length ?? m.contextLength;
+    const contextLength =
+      typeof contextRaw === "number" && Number.isFinite(contextRaw) && contextRaw > 0
+        ? Math.floor(contextRaw)
+        : null;
+    models.push({
+      id,
+      name:
+        typeof m.name === "string" && m.name.trim()
+          ? m.name.trim().slice(0, 200)
+          : id,
+      free,
+      contextLength,
+    });
+  }
+  if (models.length === 0) {
+    throw new AiError(
+      "No models were returned for this key. Check the key and base URL, or type the model name manually.",
+      502,
+    );
+  }
+  models.sort((a, b) => a.id.localeCompare(b.id));
+  return { models };
+}
+
 /* Small validation helpers used by the API routes. */
 
 export function asString(value: unknown, fallback = ""): string {
