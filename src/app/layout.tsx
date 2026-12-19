@@ -3,26 +3,26 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://grammar-checker-one.vercel.app"),
-  applicationName: "ClearType",
-  title: "ClearType",
+  applicationName: "Bayanly",
+  title: "Bayanly",
   appleWebApp: {
     capable: true,
-    title: "ClearType",
+    title: "Bayanly",
     statusBarStyle: "black-translucent",
   },
   description:
     "Check grammar, spelling, clarity and tone, rewrite text, and write professional emails with AI. Works in any language.",
   openGraph: {
-    title: "ClearType",
+    title: "Bayanly",
     description:
       "Your free, open-source writing assistant. Fix grammar with simple explanations, rewrite text, and write professional emails — bring your own AI key.",
     url: "https://grammar-checker-one.vercel.app",
-    siteName: "ClearType",
+    siteName: "Bayanly",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "ClearType",
+    title: "Bayanly",
     description:
       "Your free, open-source writing assistant. Fix grammar with simple explanations, rewrite text, and write professional emails — bring your own AI key.",
   },

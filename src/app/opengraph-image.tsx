@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { ICON_DATA_URI } from "@/lib/icon-art";
 
-export const alt = "ClearType — your free, open-source writing assistant";
+export const alt = "Bayanly — your free, open-source writing assistant";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -55,7 +55,7 @@ export default function OpenGraphImage() {
               marginTop: 18,
             }}
           >
-            ClearType
+            Bayanly
           </div>
           <div
             style={{
