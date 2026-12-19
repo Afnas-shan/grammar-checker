@@ -36,7 +36,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 💸 **Free to host, free to share** — bring-your-own-key means visitors pay only for their own use. The owner can make the site public with zero risk to their API credit.
 - 🌍 **Any language** — check and rewrite text in English or any other language the AI model supports.
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
-- ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
+- ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line; the email appears as it is written, with progress and a Cancel button.
 - ✍️ **Rewrite & Translate** — tap Improve, Rephrase, Shorten, Expand, Friendly, Formal or Professional, or translate between 20 languages, then Insert the result back or copy it.
 - 📷 **Scan** — copy text from any photo, screenshot, paper, book or handwriting, then copy, download, share, or send it to Check/Rewrite. Printed scan is standalone and free in your browser (no AI key or limit); handwriting scan uses your own AI key/model.
 - 🤖 **AI or Human? estimate** — paste a text and get a percentage estimate with the signs explained in simple words. It is only an estimate, never proof (see below).
@@ -59,6 +59,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 **Write email tab**
 - Pick the email type and tone, say who it is for, write your idea in simple words
+- The email streams in as the AI writes it, with a progress indicator, elapsed seconds, and a Cancel button (thinking/free models can still take a little while before the first words appear; if a provider cannot stream, it falls back automatically)
 - Get a professional email with a subject line, plus other subject ideas
 - Copy the full email, subject, or body
 

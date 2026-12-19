@@ -310,12 +310,44 @@ async function throwForProviderError(
   );
 }
 
+/**
+ * "Think less" switch for fast tasks like email writing. Only sent where
+ * support is known: Gemini's OpenAI-compatible layer maps
+ * reasoning_effort to its thinking level, Groq documents it for
+ * GPT-OSS/Qwen reasoning models, and OpenAI reasoning models
+ * (GPT-5 family, o-series) accept it. Unknown providers/models get
+ * nothing, so a custom endpoint is never broken by an unknown field.
+ * No max_tokens cap is set anywhere: on reasoning models the cap
+ * includes thinking tokens and could truncate the visible answer.
+ */
+function fastReasoning(config: AiConfig): { reasoning_effort: "low" } | object {
+  const host = config.baseUrl.toLowerCase();
+  const model = config.model.toLowerCase();
+  if (host.includes("generativelanguage.googleapis.com")) {
+    return { reasoning_effort: "low" };
+  }
+  if (
+    host.includes("api.groq.com") &&
+    (model.includes("gpt-oss") || model.includes("qwen"))
+  ) {
+    return { reasoning_effort: "low" };
+  }
+  if (
+    host.includes("api.openai.com") &&
+    /^(gpt-5|o1|o3|o4)/.test(model.replace(/^openai\//, ""))
+  ) {
+    return { reasoning_effort: "low" };
+  }
+  return {};
+}
+
 async function callProvider(
   config: AiConfig,
   messages: ChatMessage[],
   useJsonMode: boolean,
   temperature = 0.3,
   context: "general" | "vision" = "general",
+  options?: { fast?: boolean },
 ): Promise<string> {
   const isGemini = config.baseUrl.includes("generativelanguage.googleapis.com");
   const response = await providerFetch(config, "/chat/completions", {
@@ -326,6 +358,7 @@ async function callProvider(
       // Newer Gemini models ignore/warn on temperature; Groq accepts it
       // (converting 0), OpenAI/OpenRouter accept it as-is.
       ...(isGemini ? {} : { temperature }),
+      ...(options?.fast ? fastReasoning(config) : {}),
       ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
   });
@@ -381,6 +414,7 @@ export async function askForJson(
   config: AiConfig,
   systemPrompt: string,
   userPrompt: string,
+  options?: { fast?: boolean },
 ): Promise<Record<string, unknown>> {
   const messages: ChatMessage[] = [
     { role: "system", content: systemPrompt },
@@ -388,10 +422,10 @@ export async function askForJson(
   ];
   let raw: string;
   try {
-    raw = await callProvider(config, messages, true);
+    raw = await callProvider(config, messages, true, 0.3, "general", options);
   } catch (err) {
     if (err instanceof AiError && err.message === "__RETRY_WITHOUT_JSON_MODE__") {
-      raw = await callProvider(config, messages, false);
+      raw = await callProvider(config, messages, false, 0.3, "general", options);
     } else {
       throw err;
     }
@@ -404,6 +438,178 @@ export async function askForJson(
     );
   }
   return parsed as Record<string, unknown>;
+}
+
+/**
+ * Stream a chat completion as text deltas (OpenAI-style SSE). Used by
+ * the email writer so the email appears while it is being written.
+ * Throws AiError with the usual friendly mapping; callers may fall back
+ * to the non-streaming path if it fails before any delta arrives.
+ * Reasoning/thinking deltas are ignored — only visible content is yielded.
+ */
+export async function* streamChatText(
+  config: AiConfig,
+  systemPrompt: string,
+  userPrompt: string,
+  options?: { signal?: AbortSignal; fast?: boolean },
+): AsyncGenerator<string> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, 60_000);
+  const onExternalAbort = () => controller.abort();
+  if (options?.signal) {
+    if (options.signal.aborted) controller.abort();
+    else
+      options.signal.addEventListener("abort", onExternalAbort, {
+        once: true,
+      });
+  }
+  const isGemini = config.baseUrl.includes("generativelanguage.googleapis.com");
+  let response: Response;
+  try {
+    response = await fetch(`${config.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKey}`,
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        stream: true,
+        ...(isGemini ? {} : { temperature: 0.3 }),
+        ...(options?.fast ? fastReasoning(config) : {}),
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timeout);
+    options?.signal?.removeEventListener("abort", onExternalAbort);
+    if (options?.signal?.aborted) {
+      throw new AiError("__ABORTED__", 499);
+    }
+    if (timedOut || (err instanceof Error && err.name === "AbortError")) {
+      throw new AiError(
+        "The AI took too long to answer. Please try again — a faster model in Settings may help.",
+        504,
+      );
+    }
+    throw new AiError(
+      "Could not reach the AI provider. Check the base URL in Settings and your internet connection.",
+      502,
+      { retryable: true },
+    );
+  }
+
+  try {
+    if (!response.ok) {
+      await throwForProviderError(response, config);
+    }
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.body || contentType.includes("application/json")) {
+      // Provider ignored stream:true and answered in one piece.
+      const data = (await response.json().catch(() => null)) as {
+        choices?: Array<{
+          message?: {
+            content?: string | Array<{ type?: string; text?: string }>;
+          };
+        }>;
+      } | null;
+      const rawContent = data?.choices?.[0]?.message?.content;
+      const content =
+        typeof rawContent === "string"
+          ? rawContent
+          : Array.isArray(rawContent)
+            ? rawContent
+                .map((part) =>
+                  typeof part?.text === "string" ? part.text : "",
+                )
+                .join("")
+            : "";
+      if (content) yield content;
+      return;
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let newline: number;
+        while ((newline = buffer.indexOf("\n")) !== -1) {
+          const line = buffer.slice(0, newline).trim();
+          buffer = buffer.slice(newline + 1);
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === "[DONE]") continue;
+          let chunk: {
+            choices?: Array<{
+              delta?: {
+                content?: string | Array<{ type?: string; text?: string }>;
+              };
+            }>;
+            error?: { message?: string; code?: number } | string;
+          };
+          try {
+            chunk = JSON.parse(payload);
+          } catch {
+            continue; // keep-alive / partial noise; next line may parse
+          }
+          if (chunk.error) {
+            const message =
+              typeof chunk.error === "string"
+                ? chunk.error
+                : (chunk.error.message ?? "");
+            throw new AiError(
+              `The AI model is busy right now. Please try again in a moment.${message ? ` (${sanitiseProviderDetail(message)})` : ""}`,
+              502,
+              { retryable: true },
+            );
+          }
+          const delta = chunk.choices?.[0]?.delta?.content;
+          const text =
+            typeof delta === "string"
+              ? delta
+              : Array.isArray(delta)
+                ? delta
+                    .map((part) =>
+                      typeof part?.text === "string" ? part.text : "",
+                    )
+                    .join("")
+                : "";
+          if (text) yield text;
+        }
+      }
+    } catch (err) {
+      if (options?.signal?.aborted) throw new AiError("__ABORTED__", 499);
+      if (timedOut) {
+        throw new AiError(
+          "The AI took too long to answer. Please try again — a faster model in Settings may help.",
+          504,
+        );
+      }
+      throw err;
+    } finally {
+      try {
+        await reader.cancel();
+      } catch {
+        /* already closed */
+      }
+    }
+  } finally {
+    clearTimeout(timeout);
+    options?.signal?.removeEventListener("abort", onExternalAbort);
+  }
 }
 
 /**

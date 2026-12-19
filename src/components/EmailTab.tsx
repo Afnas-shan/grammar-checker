@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import CopyButton from "./CopyButton";
 import KeyBanner from "./KeyBanner";
-import { newId, postJson } from "@/lib/api-client";
+import { newId, streamEmail } from "@/lib/api-client";
+import { parseEmailText, type PartialEmail } from "@/lib/email-stream";
 import type { EmailResult, SavedEmail } from "@/lib/types";
 
 const EMAIL_TYPES = [
@@ -46,24 +47,55 @@ export default function EmailTab({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [partial, setPartial] = useState<PartialEmail | null>(null);
+  const [phase, setPhase] = useState("");
+  const [elapsed, setElapsed] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const rawRef = useRef("");
+
+  useEffect(() => {
+    if (!loading) return;
+    const started = Date.now();
+    const timer = setInterval(
+      () => setElapsed(Math.floor((Date.now() - started) / 1000)),
+      250,
+    );
+    return () => clearInterval(timer);
+  }, [loading]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   async function generate() {
     if (!idea.trim()) {
       setError("Please write your idea in simple words first.");
       return;
     }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    rawRef.current = "";
     setLoading(true);
     setError("");
+    setResult(null);
+    setPartial(null);
+    setElapsed(0);
+    setPhase("Connecting…");
     try {
-      const data = await postJson<EmailResult>("/api/email", {
-        emailType,
-        tone,
-        to,
-        senderName,
-        idea,
-      });
+      const data = await streamEmail(
+        { emailType, tone, to, senderName, idea },
+        {
+          signal: controller.signal,
+          onDelta: (text) => {
+            rawRef.current += text;
+            setPartial(parseEmailText(rawRef.current));
+            setPhase("Writing your email…");
+          },
+          onStatus: () => setPhase("Still writing your email…"),
+        },
+      );
+      setPhase("Finishing…");
       setResult(data);
       setSubject(data.subject);
+      setPartial(null);
       onSave({
         id: newId(),
         createdAt: Date.now(),
@@ -74,10 +106,21 @@ export default function EmailTab({
         result: data,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setPartial(null);
+      if (err instanceof Error && err.name === "AbortError") {
+        setError("Cancelled. No email was saved.");
+      } else {
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+      }
     } finally {
+      abortRef.current = null;
       setLoading(false);
+      setPhase("");
     }
+  }
+
+  function cancel() {
+    abortRef.current?.abort();
   }
 
   const inputClass =
@@ -151,14 +194,55 @@ export default function EmailTab({
           />
         </label>
 
-        <button
-          type="button"
-          onClick={() => void generate()}
-          disabled={loading}
-          className="mt-3 w-full rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-        >
-          {loading ? "Writing…" : "Write my email"}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void generate()}
+            disabled={loading}
+            className="w-full rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            {loading ? "Writing…" : "Write my email"}
+          </button>
+          {loading && (
+            <button
+              type="button"
+              onClick={cancel}
+              className="rounded-full border border-red-300 dark:border-red-800 px-5 py-3 font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+
+        {loading && (
+          <div
+            className="mt-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 p-3"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="flex items-center gap-2.5 text-sm font-medium text-emerald-800 dark:text-emerald-200">
+              <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-600 dark:border-emerald-800 dark:border-t-emerald-300" />
+              <span>{phase || "Writing your email…"}</span>
+              <span className="ml-auto tabular-nums text-emerald-600 dark:text-emerald-400">
+                {elapsed}s
+              </span>
+            </div>
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-900">
+              <div
+                className="h-full animate-pulse rounded-full bg-emerald-500 transition-all duration-500"
+                style={{
+                  width: `${partial?.startedBody ? 85 : Math.min(70, 12 + elapsed * 4)}%`,
+                }}
+              />
+            </div>
+            {elapsed >= 15 && !partial?.startedBody && (
+              <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">
+                Thinking models and free models can take a little while.
+                Your email will appear below as it is written.
+              </p>
+            )}
+          </div>
+        )}
 
         {error && (
           <p className="mt-3 rounded-xl bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
@@ -166,6 +250,20 @@ export default function EmailTab({
           </p>
         )}
       </section>
+
+      {loading && partial && (partial.subject || partial.body) && (
+        <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
+          <p className={labelClass}>Subject</p>
+          <p className="text-lg font-bold">
+            {partial.subject || "Writing subject…"}
+          </p>
+          <hr className="my-4 border-neutral-100 dark:border-neutral-800" />
+          <p className="whitespace-pre-wrap leading-relaxed">
+            {partial.body}
+            <span className="animate-pulse text-emerald-500"> ▍</span>
+          </p>
+        </section>
+      )}
 
       {result && (
         <section className="rounded-3xl bg-white dark:bg-neutral-900 p-4 shadow-sm sm:p-5">
