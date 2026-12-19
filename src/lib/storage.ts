@@ -67,11 +67,12 @@ export function loadScans(): SavedScan[] {
         scan &&
         typeof scan.id === "string" &&
         typeof scan.createdAt === "number" &&
-        typeof scan.text === "string" &&
-        typeof scan.thumbnail === "string",
+        typeof scan.text === "string",
     )
     .map((scan): SavedScan => ({
       ...scan,
+      // A missing thumbnail must never hide the saved text itself.
+      thumbnail: typeof scan.thumbnail === "string" ? scan.thumbnail : "",
       mode: scan.mode === "clean" ? "clean" : "exact",
       kind: scan.kind === "handwriting" ? "handwriting" : "printed",
     }))
@@ -80,9 +81,11 @@ export function loadScans(): SavedScan[] {
 
 /**
  * Save scans (newest first, at most 30). Thumbnails make these bigger than
- * other history, so if browser storage is full the oldest scans are dropped
- * until the save fits. Returns the list that was actually saved, so the UI
- * never shows scans that would vanish on refresh.
+ * other history, so if browser storage is full, thumbnails are dropped
+ * first (oldest first) and only then are oldest scans dropped — the copied
+ * text itself is the last thing to go, so a successful scan still appears
+ * in All Scans even when storage is nearly full. Returns the list that was
+ * actually saved, so the UI never shows scans that would vanish on refresh.
  */
 export function saveScans(items: SavedScan[]): SavedScan[] {
   let next = items.slice(0, MAX_SCANS);
@@ -91,7 +94,20 @@ export function saveScans(items: SavedScan[]): SavedScan[] {
       window.localStorage.setItem(SCANS_KEY, JSON.stringify(next));
       return next;
     } catch {
-      next = next.slice(0, Math.max(0, next.length - 1));
+      // Drop the oldest remaining thumbnail before dropping any text.
+      let stripped = false;
+      for (let i = next.length - 1; i >= 0; i -= 1) {
+        if (next[i].thumbnail) {
+          next = next.map((scan, index) =>
+            index === i ? { ...scan, thumbnail: "" } : scan,
+          );
+          stripped = true;
+          break;
+        }
+      }
+      if (!stripped) {
+        next = next.slice(0, Math.max(0, next.length - 1));
+      }
     }
   }
   try {

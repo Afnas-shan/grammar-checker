@@ -10,6 +10,13 @@ import {
   type ScanMode,
 } from "@/lib/scan";
 import { findLineBands } from "@/lib/handwriting";
+import {
+  displayPointToFraction,
+  moveSelection,
+  selectionFromCorners,
+  selectionToPixels,
+  type Selection,
+} from "@/lib/crop";
 import { loadScans, saveScans } from "@/lib/storage";
 import { getTextStats } from "@/lib/stats";
 import type { SavedScan } from "@/lib/types";
@@ -219,13 +226,14 @@ function makeOcrImage(
 async function processImage(file: File): Promise<ProcessedImage> {
   const { source, width, height } = await loadDrawable(file);
   if (!width || !height) throw new Error("decode failed");
-  const thumbnail = drawToDataUrl(
-    source,
-    width,
-    height,
-    THUMBNAIL_DIMENSION,
-    0.72,
-  );
+  // A thumbnail failure must never abort the scan or its history save:
+  // the copied text is saved with an empty thumbnail instead.
+  let thumbnail = "";
+  try {
+    thumbnail = drawToDataUrl(source, width, height, THUMBNAIL_DIMENSION, 0.72);
+  } catch {
+    thumbnail = "";
+  }
   const keepOriginal =
     SUPPORTED_TYPES.includes(file.type) &&
     Math.max(width, height) <= MAX_DIMENSION &&
@@ -352,6 +360,11 @@ export default function ScanTab({
     null,
   );
   const [dragOver, setDragOver] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [imageNatural, setImageNatural] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -372,6 +385,12 @@ export default function ScanTab({
     module: TrocrModule;
     pipe: TrocrPipeline;
   }> | null>(null);
+  const dragRef = useRef<{
+    mode: "new" | "move" | "nw" | "ne" | "sw" | "se";
+    startX: number;
+    startY: number;
+    orig: Selection | null;
+  } | null>(null);
 
   useEffect(() => {
     const loaded = loadScans();
@@ -494,6 +513,10 @@ export default function ScanTab({
         if (!saved.some((s) => s.id === scan.id)) {
           setNotice(
             "Text copied below, but browser storage is full so this scan could not be saved in All Scans.",
+          );
+        } else if (thumb && !saved.find((s) => s.id === scan.id)?.thumbnail) {
+          setNotice(
+            "Saved in All Scans without the photo because browser storage is nearly full. The text is saved.",
           );
         }
       } catch {
@@ -639,6 +662,10 @@ export default function ScanTab({
           setNotice(
             "Text copied below, but browser storage is full so this scan could not be saved in All Scans.",
           );
+        } else if (thumb && !saved.find((s) => s.id === scan.id)?.thumbnail) {
+          setNotice(
+            "Saved in All Scans without the photo because browser storage is nearly full. The text is saved.",
+          );
         }
       } catch {
         if (requestRef.current !== requestId) return;
@@ -677,7 +704,7 @@ export default function ScanTab({
         setError("That image is very large. Please choose a smaller one.");
         return;
       }
-      requestRef.current += 1;
+      const requestId = ++requestRef.current;
       setProcessing(true);
       setError("");
       setNotice("");
@@ -686,8 +713,12 @@ export default function ScanTab({
       setConfidence(null);
       setCurrentScanId(null);
       setRestoredOnly(false);
+      setSelection(null);
+      setImageNatural(null);
       try {
         const processed = await processImage(file);
+        // Cleared (or replaced) while preparing: do not bring it back.
+        if (requestRef.current !== requestId) return;
         setImage(processed.image);
         setOcrImage(processed.ocrImage);
         setThumbnail(processed.thumbnail);
@@ -698,6 +729,7 @@ export default function ScanTab({
           await runScan(processed.ocrImage, processed.thumbnail, mode, language);
         }
       } catch {
+        if (requestRef.current !== requestId) return;
         setImage("");
         setOcrImage("");
         setThumbnail("");
@@ -815,8 +847,23 @@ export default function ScanTab({
     }, 600);
   }
 
-  function newScan() {
+  /**
+   * Clear the current image and copied text so the user can start fresh.
+   * Keeps the chosen scan type, language and Exact/Clean mode, and never
+   * touches All Scans history. Any in-flight OCR is cancelled/ignored.
+   */
+  function clearCurrent() {
     requestRef.current += 1;
+    if (editTimerRef.current) {
+      clearTimeout(editTimerRef.current);
+      editTimerRef.current = null;
+    }
+    if (loading) {
+      const worker = workerRef.current;
+      workerRef.current = null;
+      workerLanguageRef.current = "";
+      if (worker) void worker.terminate().catch(() => {});
+    }
     setImage("");
     setOcrImage("");
     setThumbnail("");
@@ -830,6 +877,137 @@ export default function ScanTab({
     setLoading(false);
     setProgress(null);
     setProcessing(false);
+    setDragOver(false);
+    setSelection(null);
+    setImageNatural(null);
+    dragRef.current = null;
+    // Reset the file inputs so the same image can be chosen again.
+    if (cameraRef.current) cameraRef.current.value = "";
+    if (galleryRef.current) galleryRef.current.value = "";
+  }
+
+  /** Pointer position on the preview, as image fractions (letterbox-safe). */
+  function previewPoint(event: React.PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return displayPointToFraction(
+      event.clientX,
+      event.clientY,
+      rect,
+      imageNatural?.width ?? rect.width,
+      imageNatural?.height ?? rect.height,
+    );
+  }
+
+  function onSelectionPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (busy || !ocrImage) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = previewPoint(event);
+    const handle = (event.target as HTMLElement).dataset.handle;
+    if (handle && selection) {
+      dragRef.current = {
+        mode: handle as "move" | "nw" | "ne" | "sw" | "se",
+        startX: point.x,
+        startY: point.y,
+        orig: selection,
+      };
+    } else {
+      dragRef.current = {
+        mode: "new",
+        startX: point.x,
+        startY: point.y,
+        orig: null,
+      };
+      setSelection(selectionFromCorners(point.x, point.y, point.x, point.y));
+    }
+  }
+
+  function onSelectionPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    event.preventDefault();
+    const point = previewPoint(event);
+    if (drag.mode === "new") {
+      setSelection(
+        selectionFromCorners(drag.startX, drag.startY, point.x, point.y),
+      );
+    } else if (drag.orig) {
+      const orig = drag.orig;
+      if (drag.mode === "move") {
+        setSelection(
+          moveSelection(orig, point.x - drag.startX, point.y - drag.startY),
+        );
+      } else {
+        // Resize: the opposite corner stays fixed.
+        const fixedX =
+          drag.mode === "nw" || drag.mode === "sw" ? orig.x + orig.w : orig.x;
+        const fixedY =
+          drag.mode === "nw" || drag.mode === "ne" ? orig.y + orig.h : orig.y;
+        setSelection(selectionFromCorners(point.x, point.y, fixedX, fixedY));
+      }
+    }
+  }
+
+  function onSelectionPointerUp() {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    // A plain tap (no real drag) clears the selection.
+    if (drag?.mode === "new") {
+      setSelection((current) =>
+        current && current.w < 0.01 && current.h < 0.01 ? null : current,
+      );
+    }
+  }
+
+  /** OCR only the selected part of the image, at natural resolution. */
+  async function scanSelectedPart() {
+    if (!selection || !image || busy) return;
+    const img = new Image();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("decode failed"));
+        img.src = image;
+      });
+    } catch {
+      setError("This image could not be opened here. Choose it again.");
+      return;
+    }
+    const { sx, sy, sw, sh } = selectionToPixels(
+      selection,
+      img.naturalWidth,
+      img.naturalHeight,
+      12,
+    );
+    if (sw < 40 || sh < 16) {
+      setNotice(
+        "That selection is too small to read. Drag a bigger box around the text you want.",
+      );
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      setError("Scanning the selected part failed here. Try Re-scan instead.");
+      return;
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, sw, sh);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    let cropThumbnail = "";
+    try {
+      cropThumbnail = drawToDataUrl(canvas, sw, sh, THUMBNAIL_DIMENSION, 0.72);
+    } catch {
+      cropThumbnail = "";
+    }
+    const cropOcrImage = makeOcrImage(canvas, sw, sh);
+    if (scanType === "handwriting") {
+      await runHandwritingScan(cropOcrImage, cropThumbnail);
+    } else {
+      await runScan(cropOcrImage, cropThumbnail, mode, language);
+    }
   }
 
   function restoreScan(scan: SavedScan) {
@@ -837,6 +1015,8 @@ export default function ScanTab({
     setImage("");
     setOcrImage("");
     setThumbnail(scan.thumbnail);
+    setSelection(null);
+    setImageNatural(null);
     setRestoredOnly(true);
     setMode(scan.mode);
     setScanType(scan.kind === "handwriting" ? "handwriting" : "printed");
@@ -889,6 +1069,8 @@ export default function ScanTab({
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
   const secondaryButton =
     "rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60";
+  const clearButton =
+    "rounded-full border border-red-300 dark:border-red-800 px-5 py-2.5 text-sm font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 dark:hover:bg-red-950";
 
   return (
     <div
@@ -1068,12 +1250,95 @@ export default function ScanTab({
         </p>
 
         {preview && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview}
-            alt="Image to scan"
-            className="mt-4 max-h-80 w-full rounded-2xl border border-neutral-200 dark:border-neutral-700 object-contain bg-neutral-50 dark:bg-neutral-800/60"
-          />
+          <div className="mt-4">
+            {ocrImage && (
+              <p className="mb-2 text-center text-sm font-medium text-neutral-600 dark:text-neutral-300">
+                ✂️ Drag on the image to select only the part you want — no
+                need to copy the whole page.
+              </p>
+            )}
+            <div
+              className="relative mx-auto overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60"
+              style={
+                imageNatural
+                  ? {
+                      width: `min(100%, ${Math.round(
+                        (320 * imageNatural.width) / imageNatural.height,
+                      )}px)`,
+                      aspectRatio: `${imageNatural.width} / ${imageNatural.height}`,
+                    }
+                  : undefined
+              }
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={preview}
+                alt="Image to scan"
+                draggable={false}
+                onLoad={(e) => {
+                  const { naturalWidth, naturalHeight } = e.currentTarget;
+                  if (
+                    naturalWidth &&
+                    naturalHeight &&
+                    (imageNatural?.width !== naturalWidth ||
+                      imageNatural?.height !== naturalHeight)
+                  ) {
+                    setImageNatural({
+                      width: naturalWidth,
+                      height: naturalHeight,
+                    });
+                  }
+                }}
+                className={
+                  imageNatural
+                    ? "h-full w-full object-contain"
+                    : "max-h-80 w-full object-contain"
+                }
+              />
+              {ocrImage && (
+                <div
+                  role="application"
+                  aria-label="Drag to select part of the image to copy"
+                  className="absolute inset-0 touch-none select-none"
+                  style={{ cursor: busy ? "default" : "crosshair" }}
+                  onPointerDown={onSelectionPointerDown}
+                  onPointerMove={onSelectionPointerMove}
+                  onPointerUp={onSelectionPointerUp}
+                  onPointerCancel={onSelectionPointerUp}
+                >
+                  {selection && selection.w > 0 && selection.h > 0 && (
+                    <div
+                      data-handle="move"
+                      className="absolute cursor-move border-2 border-emerald-400"
+                      style={{
+                        left: `${selection.x * 100}%`,
+                        top: `${selection.y * 100}%`,
+                        width: `${selection.w * 100}%`,
+                        height: `${selection.h * 100}%`,
+                        boxShadow: "0 0 0 9999px rgba(0,0,0,0.55)",
+                      }}
+                    >
+                      {(
+                        [
+                          ["nw", "-left-2.5 -top-2.5 cursor-nwse-resize"],
+                          ["ne", "-right-2.5 -top-2.5 cursor-nesw-resize"],
+                          ["sw", "-bottom-2.5 -left-2.5 cursor-nesw-resize"],
+                          ["se", "-bottom-2.5 -right-2.5 cursor-nwse-resize"],
+                        ] as Array<[string, string]>
+                      ).map(([handle, position]) => (
+                        <span
+                          key={handle}
+                          data-handle={handle}
+                          aria-hidden="true"
+                          className={`absolute h-5 w-5 touch-none rounded-full border-2 border-emerald-500 bg-white shadow ${position}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         {busy && (
@@ -1106,21 +1371,50 @@ export default function ScanTab({
           </div>
         )}
 
-        {ocrImage && !busy && (
+        {(preview || resultText) && (
           <div className="mt-4 flex flex-wrap gap-2">
+            {selection && ocrImage && !busy && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void scanSelectedPart()}
+                  className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  ✂️ Scan selected part
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelection(null)}
+                  className={secondaryButton}
+                >
+                  Clear selection
+                </button>
+              </>
+            )}
+            {ocrImage && !busy && (
+              <button
+                type="button"
+                onClick={() =>
+                  void (scanType === "handwriting"
+                    ? runHandwritingScan(ocrImage, thumbnail)
+                    : runScan(ocrImage, thumbnail, mode, language))
+                }
+                className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"
+              >
+                {resultText
+                  ? selection
+                    ? "↻ Re-scan whole image"
+                    : "↻ Re-scan"
+                  : "Scan text"}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() =>
-                void (scanType === "handwriting"
-                  ? runHandwritingScan(ocrImage, thumbnail)
-                  : runScan(ocrImage, thumbnail, mode, language))
-              }
-              className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"
+              onClick={clearCurrent}
+              aria-label="Clear current image and text"
+              className={clearButton}
             >
-              {resultText ? "↻ Re-scan" : "Scan text"}
-            </button>
-            <button type="button" onClick={newScan} className={secondaryButton}>
-              New scan
+              🗑️ Clear
             </button>
           </div>
         )}
@@ -1200,8 +1494,13 @@ export default function ScanTab({
             >
               Send to Rewrite
             </button>
-            <button type="button" onClick={newScan} className={secondaryButton}>
-              New scan
+            <button
+              type="button"
+              onClick={clearCurrent}
+              aria-label="Clear current image and text"
+              className={clearButton}
+            >
+              🗑️ Clear
             </button>
           </div>
         </section>
@@ -1256,12 +1555,21 @@ export default function ScanTab({
                       onClick={() => restoreScan(scan)}
                       className="flex min-w-0 flex-1 items-start gap-3 text-left"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={scan.thumbnail}
-                        alt=""
-                        className="h-16 w-16 shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-700 object-cover bg-neutral-50 dark:bg-neutral-800/60"
-                      />
+                      {scan.thumbnail ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={scan.thumbnail}
+                          alt=""
+                          className="h-16 w-16 shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-700 object-cover bg-neutral-50 dark:bg-neutral-800/60"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 text-2xl"
+                        >
+                          📷
+                        </span>
+                      )}
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-3 text-sm leading-relaxed">
                           {scan.text}
