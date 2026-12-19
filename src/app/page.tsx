@@ -38,7 +38,8 @@ const TABS: Array<[Tab, string]> = [
   ["detect", "Detect"],
   ["scan", "Scan"],
   ["saved", "Saved"],
-  ["settings", "Settings"],
+  // Settings is not a tab: it opens from the gear icon in the header,
+  // next to the theme (dark mode) button.
 ];
 
 export default function Home() {
@@ -133,12 +134,45 @@ export default function Home() {
             Free and open source — bring your own AI key.
           </p>
         </div>
-        <ThemeToggle />
+        <div className="flex shrink-0 items-start gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setTab("settings")}
+            aria-label="Settings"
+            aria-current={tab === "settings" ? "page" : undefined}
+            title="Settings"
+            className={`flex h-10 w-10 items-center justify-center rounded-full shadow-sm transition ${
+              tab === "settings"
+                ? "bg-emerald-600 text-white"
+                : "bg-white text-neutral-600 hover:bg-neutral-50 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <circle cx="12" cy="12" r="6.2" strokeWidth="2.6" strokeDasharray="2.9 1.97" />
+            </svg>
+            {!hasKey && (
+              <span
+                aria-label="API key needed"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400"
+              />
+            )}
+          </button>
+        </div>
       </header>
 
-      {/* Compact one-row tab bar: 7 equal tabs fit an iPhone-width screen.
-          At 390px: 390 - 24 page padding - 8 nav padding - 6 gaps = 352,
-          so each tab is ~50px wide; "Settings" at 10px is ~44px. */}
+      {/* Compact one-row tab bar: 6 equal tabs fit an iPhone-width screen.
+          At 390px: 390 - 24 page padding - 8 nav padding - 5 gaps = 353,
+          so each tab is ~59px wide (at 360px, ~54px). */}
       <nav
         className="mb-4 flex gap-px rounded-full bg-white dark:bg-neutral-900 p-1 shadow-sm sm:gap-1"
         aria-label="Main tabs"
@@ -149,19 +183,13 @@ export default function Home() {
             type="button"
             onClick={() => setTab(key)}
             aria-current={tab === key ? "page" : undefined}
-            className={`relative flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-0 text-[10px] font-semibold leading-none tracking-tight transition min-[400px]:text-[11px] sm:h-11 sm:px-2 sm:text-sm sm:tracking-normal ${
+            className={`flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-0 text-[11px] font-semibold leading-none tracking-tight transition min-[400px]:text-xs sm:h-11 sm:px-2 sm:text-sm sm:tracking-normal ${
               tab === key
                 ? "bg-emerald-600 text-white"
                 : "text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             }`}
           >
             {label}
-            {key === "settings" && !hasKey ? (
-              <span
-                aria-label="API key needed"
-                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-amber-400 sm:right-2 sm:top-2 sm:h-2 sm:w-2"
-              />
-            ) : null}
           </button>
         ))}
       </nav>

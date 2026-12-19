@@ -26,7 +26,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 **Bayanly** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, rewrites and translates text, estimates whether a text was written by AI or a human, copies text from photos and screenshots, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
 
-> **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in the Settings tab. Anyone can fork this repo, deploy it, and use it with their own key.
+> **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in Settings (the gear icon at the top, next to the theme button). Anyone can fork this repo, deploy it, and use it with their own key.
 
 👉 **Try it now:** the official live website is **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)** — open it, add your own AI key in Settings, and start checking.
 
@@ -81,7 +81,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - **All Scans** history (photo thumbnail, text and date) with search, restore, delete and clear-all — saved only in your browser (newest 30)
 - Privacy: the image is sent to **your** AI provider only to read the text and is not saved on this site's server. Use a vision model such as GPT-5.5 or GPT-4.1 for best results
 
-**Settings tab**
+**Settings (gear icon ⚙ at the top, next to the theme button)**
 - Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
 - Tap **Load models** to see a short list of recommended models your key can use (GPT-6, GPT-5.6, GPT-5.5, GPT-4.1, o3, o4-mini — dated snapshot ids like `o3-2025-04-16` count too; models your account cannot use are greyed out as “Not available on your account”) and tap one to choose it; if none are available, a few free models are shown instead (marked **FREE**); typing a model name manually is still possible
 - Save, clear, and test your connection
@@ -164,7 +164,7 @@ You need [Node.js](https://nodejs.org) (version 20 or newer). No API key or `.en
    ```
 
 4. Open [http://localhost:3000](http://localhost:3000) in your browser.
-5. Go to the **Settings** tab, paste your own API key, tap **Save**, then **Test connection**.
+5. Tap the **gear icon** at the top to open Settings, paste your own API key, tap **Save**, then **Test connection**.
 
 Optional: copy `.env.example` to `.env.local` only if you want to change the rate limits.
 
@@ -201,7 +201,7 @@ Every time you push new code to GitHub, Vercel updates the site automatically.
 grammar-checker/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx            # Main page with the seven tabs
+│   │   ├── page.tsx            # Main page: six tabs + Settings gear icon
 │   │   ├── layout.tsx          # Page title and layout
 │   │   ├── icon.tsx            # App icon (512px PNG, generated)
 │   │   ├── apple-icon.tsx      # iPhone home-screen icon (generated)
