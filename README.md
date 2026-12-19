@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/app/icon.svg" alt="Grammar Checker logo" width="160" />
+<img src="public/logo.svg" alt="Grammar Checker logo" width="160" />
 
 # ✍️ Grammar Checker
 
@@ -192,6 +192,10 @@ grammar-checker/
 │   ├── app/
 │   │   ├── page.tsx            # Main page with the six tabs
 │   │   ├── layout.tsx          # Page title and layout
+│   │   ├── icon.tsx            # App icon (512px PNG, generated)
+│   │   ├── apple-icon.tsx      # iPhone home-screen icon (generated)
+│   │   ├── opengraph-image.tsx # Share-preview image (generated)
+│   │   ├── manifest.ts         # Installable web-app manifest
 │   │   ├── globals.css         # Global styles (Tailwind)
 │   │   └── api/
 │   │       ├── check/route.ts  # AI grammar check

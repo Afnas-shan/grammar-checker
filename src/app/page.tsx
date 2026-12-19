@@ -101,12 +101,14 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
       <header className="mb-4 flex items-start gap-3 px-1">
-        <div
-          aria-hidden="true"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-xl font-bold text-white"
-        >
-          G
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo.svg"
+          alt=""
+          width={44}
+          height={44}
+          className="h-11 w-11 shrink-0 rounded-2xl object-cover shadow-sm"
+        />
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold leading-tight">Grammar Checker</h1>
           <p className="text-sm text-neutral-500 dark:text-neutral-400">

@@ -3,7 +3,13 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://grammar-checker-one.vercel.app"),
+  applicationName: "Grammar Checker",
   title: "Grammar Checker",
+  appleWebApp: {
+    capable: true,
+    title: "Grammar Checker",
+    statusBarStyle: "black-translucent",
+  },
   description:
     "Check grammar, spelling, clarity and tone, rewrite text, and write professional emails with AI. Works in any language.",
   openGraph: {
@@ -15,7 +21,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Grammar Checker",
     description:
       "Your free, open-source writing assistant. Fix grammar with simple explanations, rewrite text, and write professional emails — bring your own AI key.",
