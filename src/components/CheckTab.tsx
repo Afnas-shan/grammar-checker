@@ -272,43 +272,26 @@ export default function CheckTab({
     });
   }
 
-  const selectClass =
-    "w-full glass-input rounded-2xl border px-3 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900";
-
   return (
     <div className="space-y-4">
-      {/* Compact hero strip — reference-style frosted panel, slim so
-          the textarea stays reachable without much scrolling. */}
-      <section className="glass-hero relative overflow-hidden rounded-[28px] px-4 py-3.5">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-orange-700 dark:text-amber-200/90">
-              <span className="accent-dot bg-amber-400 text-amber-400" aria-hidden="true" />
-              Writing studio
-            </p>
-            <h2 className="mt-0.5 truncate text-[19px] font-extrabold sm:text-xl leading-tight tracking-tight">
-              Write clearly, beautifully.
-            </h2>
-            <p className="mt-0.5 truncate text-xs text-stone-600 dark:text-stone-300">
-              Free basic check · AI for depth
-            </p>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo.svg"
-            alt=""
-            width={52}
-            height={52}
-            className="h-[52px] w-[52px] shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-white/50 dark:ring-white/25"
-          />
-        </div>
+      {/* Editorial hero: one strong orange card, bold type, no icon. */}
+      <section className="glass-hero relative overflow-hidden rounded-[28px] px-5 pb-5 pt-4">
+        <p className="hero-kicker">Writing studio</p>
+        <h2 className="hero-title mt-1.5">
+          Write
+          <br />
+          clearly.
+        </h2>
+        <p className="hero-sub mt-2.5">
+          Free basic check · AI for depth · any language
+        </p>
       </section>
       {!hasKey && (
         <section className="glass-card-accent rounded-[28px] p-4 sm:p-5">
-          <h2 className="font-bold text-orange-900 dark:text-orange-100">
+          <h2 className="text-[17px] font-extrabold tracking-tight">
             Free basic check works now — no key needed
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-orange-800 dark:text-orange-200">
+          <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
             Tap <strong>Basic check · FREE</strong> for instant fixes. For
             deep AI corrections, add a free key (Gemini, Groq or
             OpenRouter) in Settings.
@@ -323,53 +306,61 @@ export default function CheckTab({
         </section>
       )}
       <section className="glass-card rounded-[28px] p-4 sm:p-5">
-        <div className="grid grid-cols-3 gap-2">
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-              Audience
-            </span>
-            <select
-              className={selectClass}
-              value={goals.audience}
-              onChange={(e) =>
-                setGoals({ ...goals, audience: e.target.value })
-              }
-            >
-              {AUDIENCES.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-              Formality
-            </span>
-            <select
-              className={selectClass}
-              value={goals.formality}
-              onChange={(e) =>
-                setGoals({ ...goals, formality: e.target.value })
-              }
-            >
-              {FORMALITIES.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-              Domain
-            </span>
-            <select
-              className={selectClass}
-              value={goals.domain}
-              onChange={(e) => setGoals({ ...goals, domain: e.target.value })}
-            >
-              {DOMAINS.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
+        <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <span className="w-[74px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+            Audience
+          </span>
+          <div className="chip-scroll min-w-0 flex-1" role="group" aria-label="Audience">
+            {AUDIENCES.map((o) => (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={goals.audience === o}
+                onClick={() => setGoals({ ...goals, audience: o })}
+                className={`goal-chip ${goals.audience === o ? "goal-chip-active" : ""}`}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-[74px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+            Formality
+          </span>
+          <div className="chip-scroll min-w-0 flex-1" role="group" aria-label="Formality">
+            {FORMALITIES.map((o) => (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={goals.formality === o}
+                onClick={() => setGoals({ ...goals, formality: o })}
+                className={`goal-chip ${goals.formality === o ? "goal-chip-active" : ""}`}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-[74px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+            Domain
+          </span>
+          <div className="chip-scroll min-w-0 flex-1" role="group" aria-label="Domain">
+            {DOMAINS.map((o) => (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={goals.domain === o}
+                onClick={() => setGoals({ ...goals, domain: o })}
+                className={`goal-chip ${goals.domain === o ? "goal-chip-active" : ""}`}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+        </div>
         </div>
 
         <label className="mt-4 block">
@@ -384,7 +375,7 @@ export default function CheckTab({
           />
         </label>
 
-        <div className="glass-stats mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-3 py-2 text-sm text-stone-500 dark:text-stone-400">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm text-stone-500 dark:text-stone-400">
           <span className="flex items-center gap-1.5">
             <span className="accent-dot bg-orange-400 text-orange-400" aria-hidden="true" />
             <strong className="font-bold text-stone-800 dark:text-stone-100">{stats.words}</strong> words

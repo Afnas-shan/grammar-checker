@@ -48,7 +48,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 ## Features
 
 - 🌙 **Dark mode** — tap the theme button in the header to switch between System, Light, and Dark. Your choice is saved in your browser, and System follows your phone/computer setting.
-- 🫧 **Liquid Glass UI** — premium light-orange frosted glass buttons, cards and tab bar with a gooey liquid indicator, springy press animations and a shine sweep; warm cream in light mode, deep warm brown in dark mode, and respects reduced-motion settings.
+- 🫧 **Editorial Liquid Glass UI** — bold orange hero type, quiet neutral surfaces (warm cream in light mode, near-black in dark mode), light-orange accent, and Apple-style liquid sliding tabs: drag the glass thumb and it stretches, magnifies and springs into place. Respects reduced-motion settings.
 - 🗑️ **Clear button on every tab** — one tap empties the current inputs and result so you can start fresh (no backspacing everything); your saved history is kept.
 
 **Check tab**

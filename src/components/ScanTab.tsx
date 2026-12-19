@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import LiquidSlider from "@/components/LiquidSlider";
 import CopyButton from "./CopyButton";
 import InfoNote from "./InfoNote";
 import { newId, postJson } from "@/lib/api-client";
@@ -935,7 +936,7 @@ export default function ScanTab({
           dragOver ? "outline-2 outline-dashed outline-orange-500" : ""
         }`}
       >
-        <h2 className="text-base font-bold">📷 Scan</h2>
+        <h2 className="tab-title">Scan</h2>
         <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
           Copy text from a photo or screenshot.{" "}
           <strong className="text-orange-700 dark:text-orange-400">
@@ -948,42 +949,17 @@ export default function ScanTab({
           then your browser caches it. Keep text big, straight and well lit.
         </InfoNote>
 
-        <div
-          className="mt-4 glass-pillbar relative grid grid-cols-2 p-1"
-          role="tablist"
-          aria-label="Scan type"
-        >
-          <span
-            aria-hidden="true"
-            className="glass-tab-indicator"
-            style={{
-              width: "calc((100% - 8px) / 2)",
-              transform: `translateX(${scanType === "handwriting" ? 100 : 0}%)`,
-            }}
-          />
-          {(
-            [
-              ["printed", "🖨️ Printed"],
-              ["handwriting", "✍️ Handwriting"],
-            ] as Array<[ScanType, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={scanType === key}
-              disabled={busy}
-              onClick={() => changeScanType(key)}
-              className={`glass-tab min-w-0 truncate px-2 py-2.5 text-sm font-semibold disabled:opacity-60 ${
-                scanType === key
-                  ? "glass-tab-active"
-                  : "text-stone-600 dark:text-stone-300"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <LiquidSlider
+          className="mt-4"
+          ariaLabel="Scan type"
+          value={scanType}
+          disabled={busy}
+          onChange={changeScanType}
+          options={[
+            { value: "printed", label: "Printed" },
+            { value: "handwriting", label: "Handwriting" },
+          ]}
+        />
 
         {scanType === "handwriting" ? (
           <>
@@ -1047,41 +1023,16 @@ export default function ScanTab({
           </select>
         </label>
 
-        <div
-          className="mt-4 glass-pillbar relative grid grid-cols-2 p-1"
-          role="tablist"
-          aria-label="Scan mode"
-        >
-          <span
-            aria-hidden="true"
-            className="glass-tab-indicator"
-            style={{
-              width: "calc((100% - 8px) / 2)",
-              transform: `translateX(${mode === "clean" ? 100 : 0}%)`,
-            }}
+          <LiquidSlider
+            className="mt-4"
+            ariaLabel="Scan mode"
+            value={mode}
+            onChange={changeMode}
+            options={[
+              { value: "exact", label: "Exact copy" },
+              { value: "clean", label: "Clean text" },
+            ]}
           />
-          {(
-            [
-              ["exact", "Exact copy"],
-              ["clean", "Clean text"],
-            ] as Array<[ScanMode, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={mode === key}
-              onClick={() => changeMode(key)}
-              className={`glass-tab px-3 py-2.5 text-sm font-semibold ${
-                mode === key
-                  ? "glass-tab-active"
-                  : "text-stone-600 dark:text-stone-300"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
         <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
           {mode === "exact"
             ? "Keeps the lines as shown in the image."

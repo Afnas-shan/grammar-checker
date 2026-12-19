@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import CheckTab from "@/components/CheckTab";
 import DetectTab from "@/components/DetectTab";
 import EmailTab from "@/components/EmailTab";
@@ -9,6 +9,7 @@ import ScanTab from "@/components/ScanTab";
 import SavedTab from "@/components/SavedTab";
 import SettingsTab from "@/components/SettingsTab";
 import ThemeToggle from "@/components/ThemeToggle";
+import LiquidSlider from "@/components/LiquidSlider";
 import {
   loadChecks,
   loadDetects,
@@ -31,15 +32,24 @@ type Tab =
   | "saved"
   | "settings";
 
-const TABS: Array<[Tab, string, string]> = [
-  ["check", "Check", "✓"],
-  ["email", "Email", "✉️"],
-  ["rewrite", "Rewrite", "✎"],
-  ["detect", "Detect", "◎"],
-  ["scan", "Scan", "📷"],
-  ["saved", "Saved", "🔖"],
-  // Settings is not a tab: it opens from the gear icon in the header,
-  // next to the theme (dark mode) button.
+const iconProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.9,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const;
+
+const TABS: Array<[Tab, string, ReactNode]> = [
+  ["check", "Check", <svg key="i" {...iconProps}><path d="M4 12.5 9.5 18 20 6.5" /></svg>],
+  ["email", "Email", <svg key="i" {...iconProps}><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="m4 7 8 6 8-6" /></svg>],
+  ["rewrite", "Rewrite", <svg key="i" {...iconProps}><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3Z" /><path d="m14.5 6.5 3 3" /></svg>],
+  ["detect", "Detect", <svg key="i" {...iconProps}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="3.2" /></svg>],
+  ["scan", "Scan", <svg key="i" {...iconProps}><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><path d="M4 12h16" /></svg>],
+  ["saved", "Saved", <svg key="i" {...iconProps}><path d="M6.5 4h11v16l-5.5-4-5.5 4V4Z" /></svg>],
+  // Settings is not a tab: it opens from the gear icon in the header.
 ];
 
 export default function Home() {
@@ -153,41 +163,12 @@ export default function Home() {
 
   return (
     <>
-      <svg aria-hidden="true" className="absolute h-0 w-0">
-        <defs>
-          <filter id="bayanly-goo">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
-            <feColorMatrix
-              in="blur"
-              mode="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
-              result="goo"
-            />
-            <feComposite in="SourceGraphic" in2="goo" operator="atop" />
-          </filter>
-        </defs>
-      </svg>
       <main className="mx-auto w-full max-w-3xl px-3 pb-32 pt-3 sm:px-4 sm:pt-5 lg:max-w-4xl lg:pb-12 lg:pl-32">
-      <header className="mb-3 px-1">
+      <header className="mb-4 px-1 pt-1">
         <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo.svg"
-            alt=""
-            width={36}
-            height={36}
-            className="h-10 w-10 shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-white/40 dark:ring-white/20"
-          />
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-lg font-bold leading-tight">
-              Bayanly
-              <span className="flex gap-1" aria-hidden="true">
-                <span className="accent-dot bg-orange-400 text-orange-400" />
-                <span className="accent-dot bg-amber-400 text-amber-400" />
-                <span className="accent-dot bg-amber-300 text-amber-300" />
-              </span>
-            </h1>
-          </div>
+          <h1 className="wordmark">
+            Bayanly<i>.</i>
+          </h1>
           <div className="flex-1" />
           <ThemeToggle />
           <button
@@ -217,66 +198,36 @@ export default function Home() {
             {!hasKey && (
               <span
                 aria-label="API key needed"
-                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-400"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-orange-500"
               />
             )}
           </button>
         </div>
-        <p className="mt-1.5 text-[13px] leading-snug text-stone-500 dark:text-stone-400">
-          Free, open-source writing assistant — bring your own AI key.
-        </p>
       </header>
 
-      {/* Liquid Glass navigation: floating bottom pill on mobile
-          (hides while the keyboard is open), slim left icon sidebar
-          on desktop. Animated sliding active indicator. */}
-      <nav
-        aria-label="Main tabs"
-        className={`glass-pillbar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex p-1.5 transition duration-300 lg:inset-x-auto lg:bottom-auto lg:left-5 lg:top-1/2 lg:w-[78px] lg:-translate-y-1/2 lg:flex-col lg:rounded-[28px] lg:p-2 ${
+      {/* Apple-style liquid sliding navigation: floating glass pill on
+          mobile (hides while keyboard open), slim sidebar on desktop.
+          Drag the thumb or tap; it stretches and springs into place. */}
+      <div
+        className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 transition duration-300 lg:inset-x-auto lg:bottom-auto lg:left-5 lg:top-1/2 lg:w-[84px] lg:-translate-y-1/2 ${
           keyboardOpen
             ? "max-lg:pointer-events-none max-lg:translate-y-[150%] max-lg:opacity-0"
             : ""
         }`}
       >
-        <span
-          aria-hidden="true"
-          className="glass-tab-indicator glass-nav-indicator"
-          style={
-            {
-              "--tab-index": Math.max(
-                0,
-                TABS.findIndex(([key]) => key === tab),
-              ),
-              opacity: settingsOpen ? 0 : 1,
-            } as CSSProperties
-          }
-        >
-          <span key={tab} className="nav-blob-layer" aria-hidden="true">
-            <span className="nav-blob" />
-            <span className="nav-satellite" />
-          </span>
-        </span>
-        {TABS.map(([key, label, icon]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            aria-current={tab === key ? "page" : undefined}
-            className={`glass-tab flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0 leading-none lg:h-16 lg:flex-none ${
-              tab === key
-                ? "glass-tab-active"
-                : "text-stone-600 dark:text-stone-300"
-            }`}
-          >
-            <span aria-hidden="true" className="text-[15px] leading-none">
-              {icon}
-            </span>
-            <span className="whitespace-nowrap text-[10px] font-semibold tracking-tight">
-              {label}
-            </span>
-          </button>
-        ))}
-      </nav>
+        <LiquidSlider
+          variant="nav"
+          ariaLabel="Main tabs"
+          value={settingsOpen ? previousTab : tab}
+          thumbHidden={settingsOpen}
+          onChange={(key) => setTab(key)}
+          options={TABS.map(([key, label, icon]) => ({
+            value: key,
+            label,
+            icon,
+          }))}
+        />
+      </div>
 
       <div className={tab === "check" ? "" : "hidden"}>
         <CheckTab

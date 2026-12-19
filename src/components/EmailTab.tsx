@@ -179,36 +179,50 @@ export default function EmailTab({
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
       <section className="glass-card rounded-[28px] p-4 sm:p-5">
-        <h2 className="text-lg font-bold">Write a professional email</h2>
+        <h2 className="tab-title">Write an email</h2>
         <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
           Write your idea in simple words. The AI will make it professional.
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className={labelClass}>Email type</span>
-            <select
-              className={inputClass}
-              value={emailType}
-              onChange={(e) => setEmailType(e.target.value)}
-            >
+        <div className="mt-4 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <span className="w-[74px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+              Type
+            </span>
+            <div className="chip-scroll min-w-0 flex-1" role="group" aria-label="Email type">
               {EMAIL_TYPES.map((o) => (
-                <option key={o}>{o}</option>
+                <button
+                  key={o}
+                  type="button"
+                  aria-pressed={emailType === o}
+                  onClick={() => setEmailType(o)}
+                  className={`goal-chip ${emailType === o ? "goal-chip-active" : ""}`}
+                >
+                  {o}
+                </button>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className={labelClass}>Tone</span>
-            <select
-              className={inputClass}
-              value={tone}
-              onChange={(e) => setTone(e.target.value)}
-            >
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-[74px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+              Tone
+            </span>
+            <div className="chip-scroll min-w-0 flex-1" role="group" aria-label="Tone">
               {TONES.map((o) => (
-                <option key={o}>{o}</option>
+                <button
+                  key={o}
+                  type="button"
+                  aria-pressed={tone === o}
+                  onClick={() => setTone(o)}
+                  className={`goal-chip ${tone === o ? "goal-chip-active" : ""}`}
+                >
+                  {o}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelClass}>Who is it for? (optional)</span>
             <input

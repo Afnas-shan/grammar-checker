@@ -1,5 +1,7 @@
 "use client";
 
+import LiquidSlider from "@/components/LiquidSlider";
+
 import { useRef, useState } from "react";
 import ClearButton from "./ClearButton";
 import CopyButton from "./CopyButton";
@@ -186,41 +188,15 @@ export default function RewriteTab({
     <div className="space-y-4">
       {!hasKey && <KeyBanner onOpenSettings={onOpenSettings} />}
       <section className="glass-card rounded-[28px] p-4 sm:p-5">
-        <div
-          className="glass-pillbar relative grid grid-cols-2 p-1"
-          role="tablist"
-          aria-label="Rewrite or translate"
-        >
-          <span
-            aria-hidden="true"
-            className="glass-tab-indicator"
-            style={{
-              width: "calc((100% - 8px) / 2)",
-              transform: `translateX(${segment === "translate" ? 100 : 0}%)`,
-            }}
-          />
-          {(
-            [
-              ["rewrite", "✍️ Rewrite"],
-              ["translate", "🌐 Translate"],
-            ] as Array<[Segment, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={segment === key}
-              onClick={() => setSegment(key)}
-              className={`glass-tab px-3 py-2.5 text-sm font-semibold ${
-                segment === key
-                  ? "glass-tab-active"
-                  : "text-stone-600 dark:text-stone-300"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <LiquidSlider
+          ariaLabel="Rewrite or translate"
+          value={segment}
+          onChange={setSegment}
+          options={[
+            { value: "rewrite", label: "Rewrite" },
+            { value: "translate", label: "Translate" },
+          ]}
+        />
 
         <label className="mt-4 block">
           <span className={labelClass}>Your text</span>

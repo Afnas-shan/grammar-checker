@@ -261,7 +261,7 @@ export default function SettingsTab({
   return (
     <div className="space-y-4">
       <section className="glass-card rounded-[28px] p-4 sm:p-5">
-        <h2 className="text-lg font-bold">Your AI key</h2>
+        <h2 className="tab-title">Settings</h2>
         <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
           This app is free and open source. The site owner provides{" "}
           <strong>no API key</strong> — each person uses their own key.
