@@ -17,7 +17,7 @@ import {
   selectionToPixels,
   type Selection,
 } from "@/lib/crop";
-import { loadScans, saveScans } from "@/lib/storage";
+import { loadScans, loadSettings, saveScans } from "@/lib/storage";
 import { getTextStats } from "@/lib/stats";
 import type { SavedScan } from "@/lib/types";
 
@@ -50,6 +50,8 @@ type OcrWorker = Awaited<
 interface ProcessedImage {
   /** Preview image (original when small enough, else re-encoded). */
   image: string;
+  /** Colour JPEG capped at 2048px, sent to the AI for handwriting. */
+  handwritingImage: string;
   /** Preprocessed image actually fed to the OCR engine. */
   ocrImage: string;
   thumbnail: string;
@@ -213,8 +215,17 @@ async function processImage(file: File): Promise<ProcessedImage> {
     ? await readAsDataUrl(file)
     : drawToDataUrl(source, width, height, MAX_DIMENSION, 0.92);
   const ocrImage = makeOcrImage(source, width, height);
+  // Handwriting goes to an AI provider: cap the long edge at 2048px so a
+  // full-page phone photo stays a sensible upload while writing stays
+  // readable. Fall back to the preview image if re-encoding fails.
+  let handwritingImage = image;
+  try {
+    handwritingImage = drawToDataUrl(source, width, height, 2048, 0.88);
+  } catch {
+    handwritingImage = image;
+  }
   if (source instanceof ImageBitmap) source.close();
-  return { image, ocrImage, thumbnail };
+  return { image, handwritingImage, ocrImage, thumbnail };
 }
 
 function progressLabel(status: string): string {
@@ -241,6 +252,8 @@ export default function ScanTab({
 }) {
   const [image, setImage] = useState("");
   const [ocrImage, setOcrImage] = useState("");
+  const [handwritingImage, setHandwritingImage] = useState("");
+  const [openRouterFree, setOpenRouterFree] = useState(false);
   const [thumbnail, setThumbnail] = useState("");
   const [restoredOnly, setRestoredOnly] = useState(false);
   const [mode, setMode] = useState<ScanMode>("exact");
@@ -425,6 +438,21 @@ export default function ScanTab({
     [getWorker, persistScans],
   );
 
+  useEffect(() => {
+    if (!active || scanType !== "handwriting") return;
+    try {
+      const settings = loadSettings();
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOpenRouterFree(
+        settings.baseUrl.includes("openrouter.ai") &&
+          (settings.model === "openrouter/free" ||
+            settings.model.endsWith(":free")),
+      );
+    } catch {
+      setOpenRouterFree(false);
+    }
+  }, [active, scanType, hasKey]);
+
   const runHandwritingScan = useCallback(
     async (imageToScan: string, thumb: string) => {
       if (!hasKey) {
@@ -531,17 +559,19 @@ export default function ScanTab({
         // Cleared (or replaced) while preparing: do not bring it back.
         if (requestRef.current !== requestId) return;
         setImage(processed.image);
+        setHandwritingImage(processed.handwritingImage);
         setOcrImage(processed.ocrImage);
         setThumbnail(processed.thumbnail);
         setProcessing(false);
         if (scanType === "handwriting") {
-          await runHandwritingScan(processed.image, processed.thumbnail);
+          await runHandwritingScan(processed.handwritingImage, processed.thumbnail);
         } else {
           await runScan(processed.ocrImage, processed.thumbnail, mode, language);
         }
       } catch {
         if (requestRef.current !== requestId) return;
         setImage("");
+        setHandwritingImage("");
         setOcrImage("");
         setThumbnail("");
         setError(
@@ -676,6 +706,7 @@ export default function ScanTab({
       if (worker) void worker.terminate().catch(() => {});
     }
     setImage("");
+    setHandwritingImage("");
     setOcrImage("");
     setThumbnail("");
     setRestoredOnly(false);
@@ -825,6 +856,7 @@ export default function ScanTab({
   function restoreScan(scan: SavedScan) {
     requestRef.current += 1;
     setImage("");
+    setHandwritingImage("");
     setOcrImage("");
     setThumbnail(scan.thumbnail);
     setSelection(null);
@@ -956,6 +988,23 @@ export default function ScanTab({
               amount of your AI limit. Printed scan stays free. Clear, big
               writing works best.
             </InfoNote>
+            {hasKey && openRouterFree && (
+              <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-800 dark:text-amber-200">
+                <p>
+                  ⚠️ OpenRouter free models can be busy or unable to read
+                  handwriting. If a scan fails, tap Scan text again — or use{" "}
+                  <strong>Gemini FREE</strong> in Settings, which is best for
+                  handwriting.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="mt-2 rounded-full border border-amber-300 dark:border-amber-800 px-4 py-1.5 text-sm font-semibold transition hover:bg-amber-100 dark:hover:bg-amber-900"
+                >
+                  Open Settings
+                </button>
+              </div>
+            )}
             {!hasKey && (
               <div className="mt-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 p-3 text-sm text-amber-800 dark:text-amber-200">
                 <p>
@@ -1225,7 +1274,7 @@ export default function ScanTab({
                 type="button"
                 onClick={() =>
                   void (scanType === "handwriting"
-                    ? runHandwritingScan(image || ocrImage, thumbnail)
+                    ? runHandwritingScan(handwritingImage || image || ocrImage, thumbnail)
                     : runScan(ocrImage, thumbnail, mode, language))
                 }
                 className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700"

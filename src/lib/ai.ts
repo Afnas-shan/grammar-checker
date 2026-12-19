@@ -14,9 +14,19 @@
 
 export class AiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Upstream provider HTTP status, when the error came from a provider. */
+  providerStatus?: number;
+  /** True for transient failures worth one automatic retry (502/503). */
+  retryable: boolean;
+  constructor(
+    message: string,
+    status: number,
+    options?: { providerStatus?: number; retryable?: boolean },
+  ) {
     super(message);
     this.status = status;
+    this.providerStatus = options?.providerStatus;
+    this.retryable = options?.retryable ?? false;
   }
 }
 
@@ -125,7 +135,7 @@ function extractJson(raw: string): unknown {
 
 type ChatContentPart =
   | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string; detail: "high" } };
+  | { type: "image_url"; image_url: { url: string; detail: "high" | "auto" } };
 
 interface ChatMessage {
   role: "system" | "user";
@@ -151,46 +161,152 @@ async function providerFetch(
     });
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new AiError("The AI took too long to answer. Please try again.", 504);
+      // Not auto-retried: a second 60s wait could hit the function limit.
+      throw new AiError(
+        "The AI took too long to answer. Please try again — a smaller photo or a faster model in Settings may help.",
+        504,
+      );
     }
     throw new AiError(
       "Could not reach the AI provider. Check the base URL in Settings and your internet connection.",
       502,
+      { retryable: true },
     );
   } finally {
     clearTimeout(timeout);
   }
 }
 
-async function throwForProviderError(response: Response): Promise<never> {
+/**
+ * Clean a provider error detail for showing to the visitor: strip anything
+ * that looks like a key/token, drop control characters, keep it short, and
+ * drop generic filler ("Provider returned error") that adds no information.
+ */
+function sanitiseProviderDetail(raw: string): string {
+  const cleaned = raw
+    .replace(/Bearer\s+\S+/gi, "Bearer …")
+    .replace(/\b(?:sk|gsk)[-_][A-Za-z0-9_-]{8,}\b/g, "…")
+    .replace(/\b[A-Za-z0-9_-]{40,}\b/g, "…")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+  if (
+    !cleaned ||
+    /^(provider returned error|internal server error|service unavailable|bad gateway|error)$/i.test(
+      cleaned,
+    )
+  ) {
+    return "";
+  }
+  return cleaned;
+}
+
+function isFreeOpenRouterModel(config: AiConfig): boolean {
+  return (
+    config.baseUrl.includes("openrouter.ai") &&
+    (config.model === "openrouter/free" || config.model.endsWith(":free"))
+  );
+}
+
+const VISION_MODEL_ADVICE =
+  "For handwriting, Gemini FREE in Settings works best, or OpenAI GPT-5.5.";
+
+async function throwForProviderError(
+  response: Response,
+  config?: AiConfig,
+  context: "general" | "vision" = "general",
+): Promise<never> {
   let detail = "";
   try {
-    const data = (await response.json()) as { error?: { message?: string } };
-    detail = data.error?.message?.slice(0, 200) ?? "";
+    const data = (await response.clone().json()) as {
+      error?: { message?: string } | string;
+      message?: string;
+    };
+    const raw =
+      typeof data.error === "string"
+        ? data.error
+        : (data.error?.message ?? data.message ?? "");
+    detail = sanitiseProviderDetail(raw);
   } catch {
     /* ignore */
   }
-  if (response.status === 401 || response.status === 403) {
+  const status = response.status;
+  const suffix = detail ? ` (${detail})` : "";
+  const vision = context === "vision";
+  const freeRouter = config ? isFreeOpenRouterModel(config) : false;
+
+  if (status === 401 || status === 403) {
     throw new AiError(
-      "The AI provider rejected your API key. Check the key in Settings is correct and active.",
+      "Your API key was rejected. Open Settings and check the key is correct, active, and for this provider — each provider needs its own key.",
       502,
+      { providerStatus: status },
     );
   }
-  if (response.status === 404) {
+  if (status === 402) {
     throw new AiError(
-      "The AI provider could not find that model or endpoint. Check the model name and base URL in Settings.",
+      vision
+        ? `This model needs paid credit, and your account has none left. Pick a free model in Settings — ${VISION_MODEL_ADVICE}`
+        : "This model needs paid credit, and your account has none left. Pick a free model in Settings, or add credit with your provider.",
       502,
+      { providerStatus: status },
     );
   }
-  if (response.status === 429) {
+  if (status === 404) {
     throw new AiError(
-      "Your AI provider rate limit was reached, or your account has no credit left. Wait a little, or check your provider account and spending limit.",
+      "That model was not found. Open Settings, load the model list, and pick a model your account can use.",
+      502,
+      { providerStatus: status },
+    );
+  }
+  if (status === 413) {
+    throw new AiError(
+      vision
+        ? "That photo is too large for this model. Select only the part you want to copy, or use Gemini FREE in Settings."
+        : "That request was too large for this model. Try shorter text.",
+      502,
+      { providerStatus: status },
+    );
+  }
+  if (status === 429) {
+    throw new AiError(
+      vision
+        ? `The model's free limit was reached for now. Wait a little and tap Scan text again, or switch to Gemini FREE in Settings — best for handwriting.${suffix}`
+        : `Your AI provider rate limit was reached. Wait a little and try again, or check your provider account.${suffix}`,
       429,
+      { providerStatus: status },
+    );
+  }
+  if (status === 400) {
+    const cannotSee =
+      /image|vision|multimodal|modalit|content.{0,30}(type|part)|unsupported/i.test(
+        detail,
+      );
+    throw new AiError(
+      vision && cannotSee
+        ? `Your chosen model cannot read images. ${VISION_MODEL_ADVICE} Printed / Screenshot scan stays free without a key.`
+        : vision
+          ? `The model could not accept this image. Try selecting only the part you want, or use another vision model. ${VISION_MODEL_ADVICE}${suffix}`
+          : `The AI provider rejected this request. Check the model name in Settings, then try again.${suffix}`,
+      502,
+      { providerStatus: status },
+    );
+  }
+  if (status >= 500) {
+    throw new AiError(
+      vision
+        ? freeRouter
+          ? `The free OpenRouter model is busy or cannot read handwriting right now. Tap Scan text to try again — a different free model may answer. ${VISION_MODEL_ADVICE} (Provider error ${status})${suffix}`
+          : `The AI model is busy or could not read this image right now. Tap Scan text to try again. ${VISION_MODEL_ADVICE} (Provider error ${status})${suffix}`
+        : `The AI model is busy right now. Please try again in a moment. (Provider error ${status})${suffix}`,
+      502,
+      { providerStatus: status, retryable: status === 502 || status === 503 },
     );
   }
   throw new AiError(
-    `The AI provider returned an error (${response.status}).${detail ? ` ${detail}` : ""}`,
+    `The AI provider could not complete this request. Please try again. (Provider error ${status})${suffix}`,
     502,
+    { providerStatus: status },
   );
 }
 
@@ -199,6 +315,7 @@ async function callProvider(
   messages: ChatMessage[],
   useJsonMode: boolean,
   temperature = 0.3,
+  context: "general" | "vision" = "general",
 ): Promise<string> {
   const isGemini = config.baseUrl.includes("generativelanguage.googleapis.com");
   const response = await providerFetch(config, "/chat/completions", {
@@ -228,7 +345,7 @@ async function callProvider(
         throw new AiError("__RETRY_WITHOUT_JSON_MODE__", 400);
       }
     }
-    await throwForProviderError(response);
+    await throwForProviderError(response, config, context);
   }
 
   const data = (await response.json()) as {
@@ -248,7 +365,13 @@ async function callProvider(
             .join("")
         : "";
   if (!content) {
-    throw new AiError("The AI returned an empty answer. Please try again.", 502);
+    throw new AiError(
+      context === "vision"
+        ? `The AI model returned no text for this image. Tap Scan text to try again. ${VISION_MODEL_ADVICE}`
+        : "The AI returned an empty answer. Please try again.",
+      502,
+      { retryable: true },
+    );
   }
   return content;
 }
@@ -294,7 +417,7 @@ export async function askVisionText(
   userPrompt: string,
   imageDataUrl: string,
 ): Promise<string> {
-  const messages: ChatMessage[] = [
+  const messagesFor = (detail: "high" | "auto"): ChatMessage[] => [
     { role: "system", content: systemPrompt },
     {
       role: "user",
@@ -302,26 +425,28 @@ export async function askVisionText(
         { type: "text", text: userPrompt },
         {
           type: "image_url",
-          image_url: { url: imageDataUrl, detail: "high" },
+          image_url: { url: imageDataUrl, detail },
         },
       ],
     },
   ];
   try {
-    return await callProvider(config, messages, false, 0);
+    return await callProvider(config, messagesFor("high"), false, 0, "vision");
   } catch (err) {
-    if (
+    // One automatic retry for transient provider failures (busy free
+    // models especially): a lighter "auto" detail request often gets
+    // through, and a router like openrouter/free may pick a different
+    // model the second time. Never retry key/credit/model errors, and
+    // never retry a 60s timeout — that would risk the function limit.
+    const transient =
       err instanceof AiError &&
-      /image|vision|multimodal|modalit|content.{0,30}(type|part)|unsupported.{0,30}content/i.test(
-        err.message,
-      )
-    ) {
-      throw new AiError(
-        "Your chosen model cannot read images. Pick a vision model in Settings, such as Gemini 3.8 Flash (free), GPT-5.5, or Groq Qwen 3.8 27B, then scan again. Printed / Screenshot scan stays free without a key.",
-        502,
-      );
-    }
-    throw err;
+      err.retryable &&
+      (err.providerStatus === 502 ||
+        err.providerStatus === 503 ||
+        err.providerStatus === undefined);
+    if (!transient) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return callProvider(config, messagesFor("auto"), false, 0, "vision");
   }
 }
 
@@ -331,7 +456,7 @@ export async function testConnection(
 ): Promise<{ ok: true; message: string }> {
   const response = await providerFetch(config, "/models", { method: "GET" });
   if (!response.ok) {
-    await throwForProviderError(response);
+    await throwForProviderError(response, config);
   }
   let modelNote = "";
   try {
@@ -373,7 +498,7 @@ export async function listModels(
 ): Promise<{ models: ProviderModel[] }> {
   const response = await providerFetch(config, "/models", { method: "GET" });
   if (!response.ok) {
-    await throwForProviderError(response);
+    await throwForProviderError(response, config);
   }
   let data: unknown;
   try {
