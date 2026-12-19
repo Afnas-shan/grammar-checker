@@ -34,15 +34,17 @@ const VIEWS: Array<[View, string]> = [
 export default function CheckTab({
   onSave,
   restore,
+  incomingText,
   hasKey,
   onOpenSettings,
 }: {
   onSave: (check: SavedCheck) => void;
   restore: { check: SavedCheck; nonce: number } | null;
+  incomingText?: string;
   hasKey: boolean;
   onOpenSettings: () => void;
 }) {
-  const [text, setText] = useState(restore?.check.text ?? "");
+  const [text, setText] = useState(restore?.check.text ?? incomingText ?? "");
   const [goals, setGoals] = useState<WritingGoals>(
     restore?.check.goals ?? {
       audience: "General",
@@ -58,7 +60,7 @@ export default function CheckTab({
   const [error, setError] = useState("");
   const [autoCheck, setAutoCheck] = useState(false);
   const [dictWord, setDictWord] = useState<string | null>(null);
-  const lastCheckedRef = useRef(restore?.check.text ?? "");
+  const lastCheckedRef = useRef(restore?.check.text ?? incomingText ?? "");
   const requestRef = useRef(0);
 
   const stats = useMemo(() => getTextStats(text), [text]);

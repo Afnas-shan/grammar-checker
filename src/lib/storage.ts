@@ -1,9 +1,18 @@
-import type { AiSettings, SavedCheck, SavedDetect, SavedEmail, SavedRewrite } from "./types";
+import type {
+  AiSettings,
+  SavedCheck,
+  SavedDetect,
+  SavedEmail,
+  SavedRewrite,
+  SavedScan,
+} from "./types";
 
 const CHECKS_KEY = "grammar-checker:checks";
 const EMAILS_KEY = "grammar-checker:emails";
 const DETECTS_KEY = "grammar-checker:detects";
 const REWRITES_KEY = "grammar-checker:rewrites";
+const SCANS_KEY = "grammar-checker:scans";
+const MAX_SCANS = 30;
 const SETTINGS_KEY = "grammar-checker:settings";
 const MAX_ITEMS = 50;
 
@@ -49,6 +58,47 @@ export function loadRewrites(): SavedRewrite[] {
 }
 export function saveRewrites(items: SavedRewrite[]): void {
   save(REWRITES_KEY, items);
+}
+
+export function loadScans(): SavedScan[] {
+  return load<SavedScan>(SCANS_KEY)
+    .filter(
+      (scan) =>
+        scan &&
+        typeof scan.id === "string" &&
+        typeof scan.createdAt === "number" &&
+        typeof scan.text === "string" &&
+        typeof scan.thumbnail === "string",
+    )
+    .map((scan): SavedScan => ({
+      ...scan,
+      mode: scan.mode === "clean" ? "clean" : "exact",
+    }))
+    .slice(0, MAX_SCANS);
+}
+
+/**
+ * Save scans (newest first, at most 30). Thumbnails make these bigger than
+ * other history, so if browser storage is full the oldest scans are dropped
+ * until the save fits. Returns the list that was actually saved, so the UI
+ * never shows scans that would vanish on refresh.
+ */
+export function saveScans(items: SavedScan[]): SavedScan[] {
+  let next = items.slice(0, MAX_SCANS);
+  while (next.length > 0) {
+    try {
+      window.localStorage.setItem(SCANS_KEY, JSON.stringify(next));
+      return next;
+    } catch {
+      next = next.slice(0, Math.max(0, next.length - 1));
+    }
+  }
+  try {
+    window.localStorage.removeItem(SCANS_KEY);
+  } catch {
+    /* ignore */
+  }
+  return [];
 }
 
 export const DEFAULT_SETTINGS: AiSettings = {

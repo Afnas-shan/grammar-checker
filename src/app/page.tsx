@@ -5,6 +5,7 @@ import CheckTab from "@/components/CheckTab";
 import DetectTab from "@/components/DetectTab";
 import EmailTab from "@/components/EmailTab";
 import RewriteTab from "@/components/RewriteTab";
+import ScanTab from "@/components/ScanTab";
 import SavedTab from "@/components/SavedTab";
 import SettingsTab from "@/components/SettingsTab";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -21,13 +22,21 @@ import {
 } from "@/lib/storage";
 import type { SavedCheck, SavedDetect, SavedEmail, SavedRewrite } from "@/lib/types";
 
-type Tab = "check" | "email" | "rewrite" | "detect" | "saved" | "settings";
+type Tab =
+  | "check"
+  | "email"
+  | "rewrite"
+  | "detect"
+  | "scan"
+  | "saved"
+  | "settings";
 
 const TABS: Array<[Tab, string]> = [
   ["check", "Check"],
   ["email", "Email"],
   ["rewrite", "Rewrite"],
   ["detect", "Detect"],
+  ["scan", "Scan"],
   ["saved", "Saved"],
   ["settings", "Settings"],
 ];
@@ -53,6 +62,14 @@ export default function Home() {
   } | null>(null);
   const [restoreRewrite, setRestoreRewrite] = useState<{
     item: SavedRewrite;
+    nonce: number;
+  } | null>(null);
+  const [incomingCheck, setIncomingCheck] = useState<{
+    text: string;
+    nonce: number;
+  } | null>(null);
+  const [incomingRewrite, setIncomingRewrite] = useState<{
+    text: string;
     nonce: number;
   } | null>(null);
 
@@ -112,15 +129,18 @@ export default function Home() {
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold leading-tight">Bayanly</h1>
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
-            Fix your writing, rewrite and translate, write professional emails, and estimate AI text — in any language.
+            Fix your writing, rewrite and translate, write professional emails, estimate AI text, and copy text from any photo or screenshot — in any language.
             Free and open source — bring your own AI key.
           </p>
         </div>
         <ThemeToggle />
       </header>
 
+      {/* Compact one-row tab bar: 7 equal tabs fit an iPhone-width screen.
+          At 390px: 390 - 24 page padding - 8 nav padding - 6 gaps = 352,
+          so each tab is ~50px wide; "Settings" at 10px is ~44px. */}
       <nav
-        className="mb-4 grid grid-cols-6 gap-0.5 sm:gap-1 rounded-full bg-white dark:bg-neutral-900 p-1 shadow-sm"
+        className="mb-4 flex gap-px rounded-full bg-white dark:bg-neutral-900 p-1 shadow-sm sm:gap-1"
         aria-label="Main tabs"
       >
         {TABS.map(([key, label]) => (
@@ -129,7 +149,7 @@ export default function Home() {
             type="button"
             onClick={() => setTab(key)}
             aria-current={tab === key ? "page" : undefined}
-            className={`rounded-full px-0.5 py-2.5 text-[11px] font-semibold transition sm:px-2 sm:text-sm ${
+            className={`relative flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-0 text-[10px] font-semibold leading-none tracking-tight transition min-[400px]:text-[11px] sm:h-11 sm:px-2 sm:text-sm sm:tracking-normal ${
               tab === key
                 ? "bg-emerald-600 text-white"
                 : "text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -139,7 +159,7 @@ export default function Home() {
             {key === "settings" && !hasKey ? (
               <span
                 aria-label="API key needed"
-                className="ml-1 inline-block h-2 w-2 rounded-full bg-amber-400 align-middle"
+                className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-amber-400 sm:right-2 sm:top-2 sm:h-2 sm:w-2"
               />
             ) : null}
           </button>
@@ -148,9 +168,16 @@ export default function Home() {
 
       <div className={tab === "check" ? "" : "hidden"}>
         <CheckTab
-          key={restoreCheck ? `check-${restoreCheck.nonce}` : "check"}
+          key={
+            restoreCheck
+              ? `check-${restoreCheck.nonce}`
+              : incomingCheck
+                ? `check-in-${incomingCheck.nonce}`
+                : "check"
+          }
           onSave={handleSaveCheck}
           restore={restoreCheck}
+          incomingText={incomingCheck?.text}
           hasKey={hasKey}
           onOpenSettings={() => setTab("settings")}
         />
@@ -166,9 +193,16 @@ export default function Home() {
       </div>
       <div className={tab === "rewrite" ? "" : "hidden"}>
         <RewriteTab
-          key={restoreRewrite ? `rewrite-${restoreRewrite.nonce}` : "rewrite"}
+          key={
+            restoreRewrite
+              ? `rewrite-${restoreRewrite.nonce}`
+              : incomingRewrite
+                ? `rewrite-in-${incomingRewrite.nonce}`
+                : "rewrite"
+          }
           onSave={handleSaveRewrite}
           restore={restoreRewrite}
+          incomingText={incomingRewrite?.text}
           hasKey={hasKey}
           onOpenSettings={() => setTab("settings")}
         />
@@ -182,6 +216,26 @@ export default function Home() {
           onOpenSettings={() => setTab("settings")}
         />
       </div>
+      <div className={tab === "scan" ? "" : "hidden"}>
+        <ScanTab
+          active={tab === "scan"}
+          hasKey={hasKey}
+          onOpenSettings={() => setTab("settings")}
+          onSendToCheck={(text) => {
+            setRestoreCheck(null);
+            setIncomingCheck({ text: text.slice(0, 8000), nonce: Date.now() });
+            setTab("check");
+          }}
+          onSendToRewrite={(text) => {
+            setRestoreRewrite(null);
+            setIncomingRewrite({
+              text: text.slice(0, 8000),
+              nonce: Date.now(),
+            });
+            setTab("rewrite");
+          }}
+        />
+      </div>
       <div className={tab === "saved" ? "" : "hidden"}>
         <SavedTab
           checks={checks}
@@ -189,6 +243,7 @@ export default function Home() {
           detects={detects}
           rewrites={rewrites}
           onRestoreCheck={(check) => {
+            setIncomingCheck(null);
             setRestoreCheck({ check, nonce: Date.now() });
             setTab("check");
           }}
@@ -201,6 +256,7 @@ export default function Home() {
             setTab("detect");
           }}
           onRestoreRewrite={(item) => {
+            setIncomingRewrite(null);
             setRestoreRewrite({ item, nonce: Date.now() });
             setTab("rewrite");
           }}
@@ -250,8 +306,10 @@ export default function Home() {
 
       <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-neutral-400 dark:text-neutral-500">
         Bring your own AI key: it is saved only in this browser and sent to
-        your AI provider through this site&apos;s server when you tap Check.
-        Saved items stay in this browser.
+        your AI provider through this site&apos;s server when you use an AI
+        feature. Scanned images are sent to your provider only to read the
+        text and are not saved on the server. Saved items stay in this
+        browser.
       </footer>
     </main>
   );

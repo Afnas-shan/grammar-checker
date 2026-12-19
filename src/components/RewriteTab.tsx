@@ -56,11 +56,13 @@ function saveItem(
 export default function RewriteTab({
   onSave,
   restore,
+  incomingText,
   hasKey,
   onOpenSettings,
 }: {
   onSave: (item: SavedRewrite) => void;
   restore: { item: SavedRewrite; nonce: number } | null;
+  incomingText?: string;
   hasKey: boolean;
   onOpenSettings: () => void;
 }) {
@@ -68,7 +70,7 @@ export default function RewriteTab({
   const [segment, setSegment] = useState<Segment>(
     restored?.kind ?? "rewrite",
   );
-  const [text, setText] = useState(restored?.text ?? "");
+  const [text, setText] = useState(restored?.text ?? incomingText ?? "");
   const [mode, setMode] = useState(
     restored?.kind === "rewrite" ? restored.label : "Improve",
   );

@@ -126,6 +126,20 @@ export interface TranslateResult {
   targetLanguage: string;
 }
 
+export interface ScanResult {
+  text: string;
+  noText: boolean;
+}
+
+export interface SavedScan {
+  id: string;
+  createdAt: number;
+  text: string;
+  /** Small compressed JPEG data URL, for the All Scans list. */
+  thumbnail: string;
+  mode: "exact" | "clean";
+}
+
 export interface SavedRewrite {
   id: string;
   createdAt: number;
