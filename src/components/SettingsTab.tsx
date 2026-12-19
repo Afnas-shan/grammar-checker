@@ -36,6 +36,32 @@ const PRESETS = [
 
 type PresetId = (typeof PRESETS)[number]["id"];
 
+/**
+ * Short, curated model list — only these are shown in the picker, in this
+ * order, so the list stays simple. Providers return hundreds of models
+ * (realtime, transcribe, embeddings…); everything else is hidden.
+ * "Type manually" still allows any other model.
+ */
+const CURATED_MODELS = [
+  { label: "GPT-6", id: "gpt-6" },
+  { label: "GPT-5.6", id: "gpt-5.6" },
+  { label: "GPT-5.5", id: "gpt-5.5" },
+  { label: "GPT-4.1", id: "gpt-4.1" },
+  { label: "o3", id: "o3" },
+  { label: "o4-mini", id: "o4-mini" },
+] as const;
+
+/** Does a provider model id match a curated id (exact, prefixed, or :free)? */
+function matchesCurated(providerId: string, curatedId: string): boolean {
+  const id = providerId.toLowerCase().replace(/:free$/, "");
+  return id === curatedId || id.endsWith(`/${curatedId}`);
+}
+
+interface DisplayModel {
+  label: string;
+  model: ModelInfo;
+}
+
 /** Cache key for the model list: base URL + a hash of the key (never the key). */
 function modelsCacheKey(baseUrl: string, apiKey: string): string {
   let hash = 5381;
@@ -66,7 +92,6 @@ export default function SettingsTab({
   const [models, setModels] = useState<ModelInfo[] | null>(null);
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelsError, setModelsError] = useState<string | null>(null);
-  const [modelSearch, setModelSearch] = useState("");
   const [showModelList, setShowModelList] = useState(false);
   const [manualModel, setManualModel] = useState(false);
   const autoLoadedFor = useRef<string | null>(null);
@@ -131,7 +156,6 @@ export default function SettingsTab({
   function clearModelList() {
     setModels(null);
     setModelsError(null);
-    setModelSearch("");
     setShowModelList(false);
   }
 
@@ -236,18 +260,35 @@ export default function SettingsTab({
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
 
-  // Current model pinned first, then free models, then alphabetical.
-  const filteredModels = (models ?? [])
-    .filter((m) => {
-      const q = modelSearch.trim().toLowerCase();
-      return !q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
-    })
-    .sort((a, b) => {
-      if (a.id === settings.model) return -1;
-      if (b.id === settings.model) return 1;
-      if (a.free !== b.free) return a.free ? -1 : 1;
-      return a.id.localeCompare(b.id);
-    });
+  // Only the curated short list is shown, in curated order, using the
+  // provider's actual id (e.g. "openai/gpt-5.5" on OpenRouter). Exact ids
+  // win over prefixed / :free variants when both exist.
+  const curatedAvailable: DisplayModel[] = CURATED_MODELS.flatMap((curated) => {
+    const candidates = (models ?? []).filter((m) =>
+      matchesCurated(m.id, curated.id),
+    );
+    if (candidates.length === 0) return [];
+    const best =
+      candidates.find((m) => m.id.toLowerCase() === curated.id) ??
+      candidates.find((m) => !m.id.toLowerCase().endsWith(":free")) ??
+      candidates[0];
+    return [{ label: curated.label, model: best }];
+  });
+  // Fallback only when none of the short list exists with this provider
+  // (e.g. a free-only OpenRouter account): show a few free models instead.
+  const freeFallback: DisplayModel[] =
+    models && curatedAvailable.length === 0
+      ? models
+          .filter((m) => m.free)
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .slice(0, 8)
+          .map((m) => ({ label: m.name, model: m }))
+      : [];
+  const displayModels =
+    curatedAvailable.length > 0 ? curatedAvailable : freeFallback;
+  const currentIsCurated = CURATED_MODELS.some((c) =>
+    matchesCurated(settings.model, c.id),
+  );
 
   return (
     <div className="space-y-4">
@@ -332,6 +373,12 @@ export default function SettingsTab({
                 </span>
               )}
             </div>
+            {settings.model && !currentIsCurated && (
+              <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
+                This is your current model. It stays until you pick one from
+                the short list below.
+              </p>
+            )}
 
             <div className="mt-2 flex flex-wrap gap-2">
               <button
@@ -344,7 +391,7 @@ export default function SettingsTab({
                   ? "Loading models…"
                   : models
                     ? "Reload model list"
-                    : "Load all models"}
+                    : "Load models"}
               </button>
               {models && (
                 <button
@@ -352,7 +399,7 @@ export default function SettingsTab({
                   onClick={() => setShowModelList((v) => !v)}
                   className="rounded-full border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-50 dark:hover:bg-emerald-950"
                 >
-                  {showModelList ? "Hide list" : `Choose model (${models.length})`}
+                  {showModelList ? "Hide list" : "Choose model"}
                 </button>
               )}
               <button
@@ -366,8 +413,8 @@ export default function SettingsTab({
 
             {!models && !loadingModels && !modelsError && (
               <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
-                Tap “Load all models” to see every model your key can use —
-                no typing needed.
+                Tap “Load models” to see a short list of recommended models
+                your key can use — no typing needed.
               </p>
             )}
 
@@ -400,24 +447,22 @@ export default function SettingsTab({
 
             {models && showModelList && (
               <div className="mt-2">
-                <input
-                  type="search"
-                  value={modelSearch}
-                  onChange={(e) => setModelSearch(e.target.value)}
-                  placeholder="Search models…"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  aria-label="Search models"
-                  className={inputClass}
-                />
-                <div className="mt-2 max-h-72 overflow-y-auto rounded-2xl border border-neutral-200 dark:border-neutral-800">
-                  {filteredModels.length === 0 ? (
+                {curatedAvailable.length === 0 && freeFallback.length > 0 && (
+                  <p className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
+                    The recommended models are not available with this
+                    provider/key, so here are free models instead:
+                  </p>
+                )}
+                <div className="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800">
+                  {displayModels.length === 0 ? (
                     <p className="p-3 text-sm text-neutral-500 dark:text-neutral-400">
-                      No models match “{modelSearch}”.
+                      None of the recommended models (GPT-6, GPT-5.6,
+                      GPT-5.5, GPT-4.1, o3, o4-mini) are available with this
+                      provider/key. Use “Type manually” to enter another
+                      model name.
                     </p>
                   ) : (
-                    filteredModels.slice(0, 200).map((m) => {
+                    displayModels.map(({ label, model: m }) => {
                       const selected = m.id === settings.model;
                       return (
                         <button
@@ -433,16 +478,11 @@ export default function SettingsTab({
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-medium">
                               {selected ? "✓ " : ""}
-                              {m.name}
+                              {label}
                             </span>
-                            {m.name !== m.id && (
+                            {label !== m.id && (
                               <span className="block truncate text-xs text-neutral-400 dark:text-neutral-500">
                                 {m.id}
-                              </span>
-                            )}
-                            {m.contextLength && (
-                              <span className="block text-xs text-neutral-400 dark:text-neutral-500">
-                                Context: {m.contextLength.toLocaleString()} tokens
                               </span>
                             )}
                           </span>
@@ -456,12 +496,6 @@ export default function SettingsTab({
                     })
                   )}
                 </div>
-                {filteredModels.length > 200 && (
-                  <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">
-                    Showing first 200 of {filteredModels.length} — search to
-                    narrow the list.
-                  </p>
-                )}
               </div>
             )}
           </div>
