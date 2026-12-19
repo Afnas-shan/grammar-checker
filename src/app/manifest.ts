@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Grammar Checker",
-    short_name: "Grammar Checker",
+    name: "ClearType",
+    short_name: "ClearType",
     description:
       "Your free, open-source writing assistant. Fix grammar, rewrite and translate text, and write professional emails — bring your own AI key.",
     start_url: "/",

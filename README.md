@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="public/logo.svg" alt="Grammar Checker logo" width="160" />
+<img src="public/logo.svg" alt="ClearType logo" width="160" />
 
-# ✍️ Grammar Checker
+# ✍️ ClearType
 
 **Your free, open-source writing assistant.**
 
@@ -22,13 +22,13 @@
 
 Writing clearly matters. But fixing your grammar shouldn't mean paying for a premium subscription every month, or giving your text and your money to a big company.
 
-**Grammar Checker** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, rewrites and translates text, estimates whether a text was written by AI or a human, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
+**ClearType** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, rewrites and translates text, estimates whether a text was written by AI or a human, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
 
 > **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in the Settings tab. Anyone can fork this repo, deploy it, and use it with their own key.
 
 👉 **Try it now:** the official live website is **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)** — open it, add your own AI key in Settings, and start checking.
 
-## ✨ Why Grammar Checker?
+## ✨ Why ClearType?
 
 - 🔒 **Private by design** — your history and your API key stay in **your browser**. There is no database, no login, and nothing is saved on a server.
 - 💸 **Free to host, free to share** — bring-your-own-key means visitors pay only for their own use. The owner can make the site public with zero risk to their API credit.
@@ -128,7 +128,7 @@ Then add the files. Pick **one** of these two ways:
 cd grammar-checker
 git init
 git add .
-git commit -m "First commit: Grammar Checker"
+git commit -m "First commit: ClearType"
 git branch -M main
 git remote add origin https://github.com/YOUR-USERNAME/grammar-checker.git
 git push -u origin main

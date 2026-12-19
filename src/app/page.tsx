@@ -110,7 +110,7 @@ export default function Home() {
           className="h-11 w-11 shrink-0 rounded-2xl object-cover shadow-sm"
         />
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold leading-tight">Grammar Checker</h1>
+          <h1 className="text-xl font-bold leading-tight">ClearType</h1>
           <p className="text-sm text-neutral-500 dark:text-neutral-400">
             Fix your writing, rewrite and translate, write professional emails, and estimate AI text — in any language.
             Free and open source — bring your own AI key.
