@@ -133,6 +133,8 @@ export interface SavedScan {
   /** Small compressed JPEG data URL, for the All Scans list. */
   thumbnail: string;
   mode: "exact" | "clean";
+  /** Which Scan engine read it. Older saved scans have no kind = printed. */
+  kind?: "printed" | "handwriting";
 }
 
 export interface SavedRewrite {

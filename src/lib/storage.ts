@@ -73,6 +73,7 @@ export function loadScans(): SavedScan[] {
     .map((scan): SavedScan => ({
       ...scan,
       mode: scan.mode === "clean" ? "clean" : "exact",
+      kind: scan.kind === "handwriting" ? "handwriting" : "printed",
     }))
     .slice(0, MAX_SCANS);
 }

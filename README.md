@@ -38,7 +38,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
 - ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
 - ✍️ **Rewrite & Translate** — tap Improve, Rephrase, Shorten, Expand, Friendly, Formal or Professional, or translate between 20 languages, then Insert the result back or copy it.
-- 📷 **Scan** — copy text from any photo, screenshot, paper or book, then copy, download, share, or send it to Check/Rewrite. Scan is fully standalone and free: it runs in your browser and uses no AI key or limit.
+- 📷 **Scan** — copy text from any photo, screenshot, paper, book or handwriting, then copy, download, share, or send it to Check/Rewrite. Scan is fully standalone and free: it runs in your browser and uses no AI key or limit.
 - 🤖 **AI or Human? estimate** — paste a text and get a percentage estimate with the signs explained in simple words. It is only an estimate, never proof (see below).
 - 🛠️ **Yours to change** — MIT licensed. Fork it, deploy it, make it your own.
 
@@ -76,13 +76,13 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 
 **Scan tab (copy text from an image) — free, no AI key needed**
 - Tap **Camera**, **Gallery** or **Paste**, or drag/paste a screenshot onto the tab — scanning starts automatically, with a progress bar and a Cancel button
-- Fully standalone OCR: text is read **in your browser** by the open-source [Tesseract.js](https://github.com/naptha/tesseract.js) engine. It uses **no AI API, no API key, no cost and no limit** — scan as much as you like, even without adding a key
-- Languages: English + Arabic (default), English, Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French. Pick the language that matches your image; changing it re-scans the current image
-- The first scan downloads the free OCR engine and language files once (a few MB) from the Tesseract.js CDN; your browser caches them, so later scans start straight away
+- Fully standalone OCR: text is read **in your browser**. It uses **no AI API, no API key, no cost and no limit** — scan as much as you like, even without adding a key
+- **Printed / Screenshot mode** (default) uses the open-source [Tesseract.js](https://github.com/naptha/tesseract.js) engine. Languages: English + Arabic (default), English, Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French. Pick the language that matches your image; changing it re-scans the current image. The first printed scan downloads the engine and language files once (a few MB) from the Tesseract.js CDN; your browser caches them
+- **Handwriting mode** uses Microsoft's [TrOCR](https://github.com/microsoft/unilm/tree/master/trocr) model (`microsoft/trocr-small-handwritten`, MIT) running in your browser via [Transformers.js](https://github.com/huggingface/transformers.js). English handwriting only, read line by line (the app splits multi-line photos into lines automatically). It downloads **only when you run a handwriting scan** — about 90 MB the first time (Wi-Fi is best) — then your browser caches it. Printed scans never download it
 - **Exact copy** keeps the lines as shown; **Clean text** joins wrapped lines into full sentences (both are done locally, switching is instant)
 - Edit the result, then **Copy**, **Download .txt**, **Share**, or **Send to Check / Rewrite**
 - **All Scans** history (photo thumbnail, text and date) with search, restore, delete and clear-all — saved only in your browser (newest 30)
-- Privacy: your image **never leaves your browser** for scanning. Printed and screenshot text works best; handwriting may be weak, and small mistakes are possible — check names and numbers before using the text
+- Privacy: your image **never leaves your browser** for scanning. Small mistakes are possible in both modes — check names and numbers before using the text
 
 **Settings (gear icon ⚙ at the top, next to the theme button — tap to open, tap again to close)**
 - Add your own API key, choose OpenAI or OpenRouter (or a custom OpenAI-compatible provider)
@@ -239,6 +239,7 @@ grammar-checker/
 │       ├── api-client.ts       # Browser → API helper
 │       ├── stats.ts            # Word count, readability, reading time
 │       ├── scan.ts             # Scan languages + Exact/Clean text formatting
+│       ├── handwriting.ts      # Handwriting line-splitting logic
 │       ├── storage.ts          # localStorage: history + settings
 │       └── types.ts            # TypeScript types
 ├── .env.example                # Optional settings only (no secrets)
@@ -254,7 +255,7 @@ grammar-checker/
 - The browser sends the text plus those settings (in headers) to this app's API routes.
 - The server checks the rate limit and input length, forwards the request to the AI provider, and returns the answer. Keys are never stored or logged on the server.
 - The AI must answer with JSON. The server checks the answer and cleans it before sending it back.
-- Scan does not use the AI at all: OCR runs in the visitor's browser (Tesseract.js, dynamically loaded only when Scan is used; engine/language files come from the Tesseract.js CDN once and are cached). The image is never uploaded; only a small thumbnail is kept, in the visitor's browser.
+- Scan does not use the AI API at all: OCR runs in the visitor's browser (Tesseract.js for printed text, dynamically loaded only when Scan is used; Microsoft TrOCR via Transformers.js for handwriting, loaded from CDN only when a handwriting scan runs). Engine/model files download once and are cached by the browser. The image is never uploaded; only a small thumbnail is kept, in the visitor's browser.
 - History is saved only in the visitor's browser.
 
 ## Scripts
