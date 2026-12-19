@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ClearButton from "./ClearButton";
 import CopyButton from "./CopyButton";
 import DictionaryModal from "./DictionaryModal";
 import KeyBanner from "./KeyBanner";
@@ -112,6 +113,21 @@ export default function CheckTab({
     }, 1800);
     return () => clearTimeout(timer);
   }, [autoCheck, text, goals, runCheck]);
+
+  // One-tap fresh start: clears text/result/error and ignores any
+  // in-flight check. Writing goals and auto-check preference are kept,
+  // and saved history is never touched.
+  function clearAll() {
+    requestRef.current++;
+    setLoading(false);
+    setText("");
+    setResult(null);
+    setView("corrected");
+    setError("");
+    setDictWord(null);
+    lastCheckedRef.current = "";
+  }
+  const hasContent = Boolean(text || result || error || loading);
 
   const displayedText = result
     ? view === "corrected"
@@ -244,20 +260,7 @@ export default function CheckTab({
           >
             Try an example
           </button>
-          {text && (
-            <button
-              type="button"
-              onClick={() => {
-                setText("");
-                setResult(null);
-                setError("");
-                lastCheckedRef.current = "";
-              }}
-              className="rounded-full border border-neutral-300 dark:border-neutral-700 px-4 py-3 text-sm font-semibold text-neutral-700 dark:text-neutral-200 transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
-            >
-              Clear
-            </button>
-          )}
+          <ClearButton onClick={clearAll} disabled={!hasContent} />
         </div>
 
         {error && (

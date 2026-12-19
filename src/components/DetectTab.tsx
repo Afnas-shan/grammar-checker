@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import ClearButton from "./ClearButton";
 import KeyBanner from "./KeyBanner";
 import { newId, postJson } from "@/lib/api-client";
 import { getTextStats } from "@/lib/stats";
@@ -35,6 +36,7 @@ export default function DetectTab({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const requestRef = useRef(0);
 
   const stats = getTextStats(text);
 
@@ -43,10 +45,12 @@ export default function DetectTab({
       setError("Please paste some text first.");
       return;
     }
+    const requestId = ++requestRef.current;
     setLoading(true);
     setError("");
     try {
       const data = await postJson<DetectResult>("/api/detect", { text });
+      if (requestRef.current !== requestId) return;
       setResult(data);
       onSave({
         id: newId(),
@@ -55,11 +59,23 @@ export default function DetectTab({
         result: data,
       });
     } catch (err) {
+      if (requestRef.current !== requestId) return;
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
-      setLoading(false);
+      if (requestRef.current === requestId) setLoading(false);
     }
   }
+
+  // One-tap fresh start: clears text/result/error and ignores any
+  // in-flight check. Saved detections are never touched.
+  function clearAll() {
+    requestRef.current++;
+    setLoading(false);
+    setText("");
+    setResult(null);
+    setError("");
+  }
+  const hasContent = Boolean(text || result || error || loading);
 
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
@@ -92,14 +108,17 @@ export default function DetectTab({
             : ""}
         </p>
 
-        <button
-          type="button"
-          onClick={() => void detect()}
-          disabled={loading || !hasKey}
-          className="mt-3 w-full rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-        >
-          {loading ? "Checking…" : "Check: AI or Human?"}
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void detect()}
+            disabled={loading || !hasKey}
+            className="flex-1 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+          >
+            {loading ? "Checking…" : "Check: AI or Human?"}
+          </button>
+          <ClearButton onClick={clearAll} disabled={!hasContent} />
+        </div>
         {!hasKey && (
           <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
             Add your AI key in Settings to use this.

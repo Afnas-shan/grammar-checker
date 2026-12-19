@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ClearButton from "./ClearButton";
 import CopyButton from "./CopyButton";
 import KeyBanner from "./KeyBanner";
 import { newId, streamEmail } from "@/lib/api-client";
@@ -52,6 +53,9 @@ export default function EmailTab({
   const [elapsed, setElapsed] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
   const rawRef = useRef("");
+  // Set when Clear (not Cancel) aborts a stream, so the abort does not
+  // leave a "Cancelled" error on the freshly cleared screen.
+  const clearingRef = useRef(false);
 
   useEffect(() => {
     if (!loading) return;
@@ -72,6 +76,7 @@ export default function EmailTab({
     }
     const controller = new AbortController();
     abortRef.current = controller;
+    clearingRef.current = false;
     rawRef.current = "";
     setLoading(true);
     setError("");
@@ -85,11 +90,16 @@ export default function EmailTab({
         {
           signal: controller.signal,
           onDelta: (text) => {
+            if (abortRef.current !== controller) return;
             rawRef.current += text;
             setPartial(parseEmailText(rawRef.current));
             setPhase("Writing your email…");
           },
-          onStatus: () => setPhase("Still writing your email…"),
+          onStatus: () => {
+            if (abortRef.current === controller) {
+              setPhase("Still writing your email…");
+            }
+          },
         },
       );
       setPhase("Finishing…");
@@ -108,20 +118,57 @@ export default function EmailTab({
     } catch (err) {
       setPartial(null);
       if (err instanceof Error && err.name === "AbortError") {
-        setError("Cancelled. No email was saved.");
+        if (!clearingRef.current) {
+          setError("Cancelled. No email was saved.");
+        }
       } else {
         setError(err instanceof Error ? err.message : "Something went wrong.");
       }
     } finally {
-      abortRef.current = null;
-      setLoading(false);
-      setPhase("");
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setLoading(false);
+        setPhase("");
+      }
     }
   }
 
   function cancel() {
     abortRef.current?.abort();
   }
+
+  // One-tap fresh start: cancels any stream, clears every field and the
+  // generated email, resets type/tone to defaults. Saved emails in the
+  // Saved tab are never touched.
+  function clearAll() {
+    clearingRef.current = true;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    rawRef.current = "";
+    setLoading(false);
+    setPhase("");
+    setElapsed(0);
+    setEmailType("General");
+    setTone("Professional");
+    setTo("");
+    setSenderName("");
+    setIdea("");
+    setResult(null);
+    setSubject("");
+    setPartial(null);
+    setError("");
+  }
+  const hasContent = Boolean(
+    to ||
+      senderName ||
+      idea ||
+      result ||
+      partial ||
+      error ||
+      loading ||
+      emailType !== "General" ||
+      tone !== "Professional",
+  );
 
   const inputClass =
     "w-full rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900";
@@ -199,10 +246,15 @@ export default function EmailTab({
             type="button"
             onClick={() => void generate()}
             disabled={loading}
-            className="w-full rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="flex-1 rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
           >
             {loading ? "Writing…" : "Write my email"}
           </button>
+          <ClearButton
+            onClick={clearAll}
+            disabled={!hasContent}
+            label="Clear all email fields and result"
+          />
           {loading && (
             <button
               type="button"

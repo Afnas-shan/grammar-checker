@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import ClearButton from "./ClearButton";
 import CopyButton from "./CopyButton";
 import KeyBanner from "./KeyBanner";
 import { newId, postJson } from "@/lib/api-client";
@@ -86,6 +87,7 @@ export default function RewriteTab({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const requestRef = useRef(0);
 
   const inputStats = getTextStats(text);
   const resultStats = getTextStats(result);
@@ -96,6 +98,7 @@ export default function RewriteTab({
       return;
     }
     setMode(nextMode);
+    const requestId = ++requestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -103,6 +106,7 @@ export default function RewriteTab({
         text,
         mode: nextMode,
       });
+      if (requestRef.current !== requestId) return;
       setResult(data.resultText);
       setResultLabel(data.mode);
       setDetectedLanguage("");
@@ -113,9 +117,10 @@ export default function RewriteTab({
         resultText: data.resultText,
       });
     } catch (err) {
+      if (requestRef.current !== requestId) return;
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
-      setLoading(false);
+      if (requestRef.current === requestId) setLoading(false);
     }
   }
 
@@ -124,6 +129,7 @@ export default function RewriteTab({
       setError("Please type or paste some text first.");
       return;
     }
+    const requestId = ++requestRef.current;
     setLoading(true);
     setError("");
     try {
@@ -131,6 +137,7 @@ export default function RewriteTab({
         text,
         targetLanguage,
       });
+      if (requestRef.current !== requestId) return;
       setResult(data.resultText);
       setResultLabel(`→ ${data.targetLanguage}`);
       setDetectedLanguage(data.detectedLanguage);
@@ -142,9 +149,10 @@ export default function RewriteTab({
         detectedLanguage: data.detectedLanguage,
       });
     } catch (err) {
+      if (requestRef.current !== requestId) return;
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
-      setLoading(false);
+      if (requestRef.current === requestId) setLoading(false);
     }
   }
 
@@ -155,6 +163,21 @@ export default function RewriteTab({
     setDetectedLanguage("");
     setError("");
   }
+
+  // One-tap fresh start. Text/result state is shared between the
+  // Rewrite and Translate segments, so Clear empties both; the chosen
+  // segment, style, and target language are kept. Saved history in
+  // the Saved tab is never touched, and an in-flight request is ignored.
+  function clearAll() {
+    requestRef.current++;
+    setLoading(false);
+    setText("");
+    setResult("");
+    setResultLabel("");
+    setDetectedLanguage("");
+    setError("");
+  }
+  const hasContent = Boolean(text || result || error || loading);
 
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400";
@@ -258,6 +281,10 @@ export default function RewriteTab({
             </button>
           </div>
         )}
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ClearButton onClick={clearAll} disabled={!hasContent} />
+        </div>
 
         {loading && segment === "rewrite" && (
           <p className="mt-3 text-sm text-neutral-500 dark:text-neutral-400">Rewriting…</p>
