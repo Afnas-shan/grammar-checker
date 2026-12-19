@@ -107,3 +107,25 @@ export interface AiSettings {
   baseUrl: string;
   model: string;
 }
+
+export interface RewriteResult {
+  resultText: string;
+  mode: string;
+}
+
+export interface TranslateResult {
+  resultText: string;
+  detectedLanguage: string;
+  targetLanguage: string;
+}
+
+export interface SavedRewrite {
+  id: string;
+  createdAt: number;
+  kind: "rewrite" | "translate";
+  text: string;
+  /** Rewrite mode (e.g. "Friendly") or "→ Arabic" for translations. */
+  label: string;
+  resultText: string;
+  detectedLanguage?: string;
+}

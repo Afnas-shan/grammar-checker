@@ -4,25 +4,29 @@ import { useCallback, useEffect, useState } from "react";
 import CheckTab from "@/components/CheckTab";
 import DetectTab from "@/components/DetectTab";
 import EmailTab from "@/components/EmailTab";
+import RewriteTab from "@/components/RewriteTab";
 import SavedTab from "@/components/SavedTab";
 import SettingsTab from "@/components/SettingsTab";
 import {
   loadChecks,
   loadDetects,
   loadEmails,
+  loadRewrites,
   loadSettings,
   saveChecks,
   saveDetects,
   saveEmails,
+  saveRewrites,
 } from "@/lib/storage";
-import type { SavedCheck, SavedDetect, SavedEmail } from "@/lib/types";
+import type { SavedCheck, SavedDetect, SavedEmail, SavedRewrite } from "@/lib/types";
 
-type Tab = "check" | "email" | "detect" | "saved" | "settings";
+type Tab = "check" | "email" | "rewrite" | "detect" | "saved" | "settings";
 
 const TABS: Array<[Tab, string]> = [
   ["check", "Check"],
   ["email", "Email"],
-  ["detect", "AI Detect"],
+  ["rewrite", "Rewrite"],
+  ["detect", "Detect"],
   ["saved", "Saved"],
   ["settings", "Settings"],
 ];
@@ -32,6 +36,7 @@ export default function Home() {
   const [checks, setChecks] = useState<SavedCheck[]>([]);
   const [emails, setEmails] = useState<SavedEmail[]>([]);
   const [detects, setDetects] = useState<SavedDetect[]>([]);
+  const [rewrites, setRewrites] = useState<SavedRewrite[]>([]);
   const [hasKey, setHasKey] = useState(false);
   const [restoreCheck, setRestoreCheck] = useState<{
     check: SavedCheck;
@@ -45,6 +50,10 @@ export default function Home() {
     detect: SavedDetect;
     nonce: number;
   } | null>(null);
+  const [restoreRewrite, setRestoreRewrite] = useState<{
+    item: SavedRewrite;
+    nonce: number;
+  } | null>(null);
 
   useEffect(() => {
     // Browser-only storage can only be read after mount.
@@ -52,6 +61,7 @@ export default function Home() {
     setChecks(loadChecks());
     setEmails(loadEmails());
     setDetects(loadDetects());
+    setRewrites(loadRewrites());
     setHasKey(Boolean(loadSettings().apiKey));
   }, []);
 
@@ -79,6 +89,14 @@ export default function Home() {
     });
   }, []);
 
+  const handleSaveRewrite = useCallback((item: SavedRewrite) => {
+    setRewrites((prev) => {
+      const next = [item, ...prev].slice(0, 50);
+      saveRewrites(next);
+      return next;
+    });
+  }, []);
+
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-4">
       <header className="mb-4 flex items-center gap-3 px-1">
@@ -91,14 +109,14 @@ export default function Home() {
         <div>
           <h1 className="text-xl font-bold leading-tight">Grammar Checker</h1>
           <p className="text-sm text-neutral-500">
-            Fix your writing, write professional emails, and estimate AI text — in any language.
+            Fix your writing, rewrite and translate, write professional emails, and estimate AI text — in any language.
             Free and open source — bring your own AI key.
           </p>
         </div>
       </header>
 
       <nav
-        className="mb-4 grid grid-cols-5 gap-1 rounded-full bg-white p-1 shadow-sm"
+        className="mb-4 grid grid-cols-6 gap-0.5 sm:gap-1 rounded-full bg-white p-1 shadow-sm"
         aria-label="Main tabs"
       >
         {TABS.map(([key, label]) => (
@@ -107,7 +125,7 @@ export default function Home() {
             type="button"
             onClick={() => setTab(key)}
             aria-current={tab === key ? "page" : undefined}
-            className={`rounded-full px-1 py-2.5 text-xs font-semibold transition sm:px-2 sm:text-sm ${
+            className={`rounded-full px-0.5 py-2.5 text-[11px] font-semibold transition sm:px-2 sm:text-sm ${
               tab === key
                 ? "bg-emerald-600 text-white"
                 : "text-neutral-600 hover:bg-neutral-100"
@@ -142,6 +160,15 @@ export default function Home() {
           onOpenSettings={() => setTab("settings")}
         />
       </div>
+      <div className={tab === "rewrite" ? "" : "hidden"}>
+        <RewriteTab
+          key={restoreRewrite ? `rewrite-${restoreRewrite.nonce}` : "rewrite"}
+          onSave={handleSaveRewrite}
+          restore={restoreRewrite}
+          hasKey={hasKey}
+          onOpenSettings={() => setTab("settings")}
+        />
+      </div>
       <div className={tab === "detect" ? "" : "hidden"}>
         <DetectTab
           key={restoreDetect ? `detect-${restoreDetect.nonce}` : "detect"}
@@ -156,6 +183,7 @@ export default function Home() {
           checks={checks}
           emails={emails}
           detects={detects}
+          rewrites={rewrites}
           onRestoreCheck={(check) => {
             setRestoreCheck({ check, nonce: Date.now() });
             setTab("check");
@@ -167,6 +195,10 @@ export default function Home() {
           onRestoreDetect={(detect) => {
             setRestoreDetect({ detect, nonce: Date.now() });
             setTab("detect");
+          }}
+          onRestoreRewrite={(item) => {
+            setRestoreRewrite({ item, nonce: Date.now() });
+            setTab("rewrite");
           }}
           onDeleteCheck={(id) => {
             setChecks((prev) => {
@@ -189,13 +221,22 @@ export default function Home() {
               return next;
             });
           }}
+          onDeleteRewrite={(id) => {
+            setRewrites((prev) => {
+              const next = prev.filter((r) => r.id !== id);
+              saveRewrites(next);
+              return next;
+            });
+          }}
           onClearAll={() => {
             setChecks([]);
             setEmails([]);
             setDetects([]);
+            setRewrites([]);
             saveChecks([]);
             saveEmails([]);
             saveDetects([]);
+            saveRewrites([]);
           }}
         />
       </div>

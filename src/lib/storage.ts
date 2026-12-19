@@ -1,8 +1,9 @@
-import type { AiSettings, SavedCheck, SavedDetect, SavedEmail } from "./types";
+import type { AiSettings, SavedCheck, SavedDetect, SavedEmail, SavedRewrite } from "./types";
 
 const CHECKS_KEY = "grammar-checker:checks";
 const EMAILS_KEY = "grammar-checker:emails";
 const DETECTS_KEY = "grammar-checker:detects";
+const REWRITES_KEY = "grammar-checker:rewrites";
 const SETTINGS_KEY = "grammar-checker:settings";
 const MAX_ITEMS = 50;
 
@@ -42,6 +43,12 @@ export function loadDetects(): SavedDetect[] {
 }
 export function saveDetects(items: SavedDetect[]): void {
   save(DETECTS_KEY, items);
+}
+export function loadRewrites(): SavedRewrite[] {
+  return load<SavedRewrite>(REWRITES_KEY);
+}
+export function saveRewrites(items: SavedRewrite[]): void {
+  save(REWRITES_KEY, items);
 }
 
 export const DEFAULT_SETTINGS: AiSettings = {

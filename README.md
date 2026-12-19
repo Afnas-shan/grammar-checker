@@ -22,7 +22,7 @@
 
 Writing clearly matters. But fixing your grammar shouldn't mean paying for a premium subscription every month, or giving your text and your money to a big company.
 
-**Grammar Checker** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, estimates whether a text was written by AI or a human, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
+**Grammar Checker** is a free, open-source web app that fixes your writing with AI. Type or paste your text and get it corrected, with **every fix explained in simple words**. It also writes professional emails for you, checks your tone, rewrites and translates text, estimates whether a text was written by AI or a human, and works in **any language** — with one big difference from the paid tools: **you bring your own AI key**, so nobody can spend the site owner's money, and anyone can host their own copy for free.
 
 > **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in the Settings tab. Anyone can fork this repo, deploy it, and use it with their own key.
 
@@ -35,6 +35,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - 🌍 **Any language** — check and rewrite text in English or any other language the AI model supports.
 - 🧒 **Simple explanations** — every fix is explained in easy words, so you learn while you write.
 - ✉️ **Email writer built in** — turn a rough idea into a professional email with a subject line in seconds.
+- ✍️ **Rewrite & Translate** — tap Improve, Rephrase, Shorten, Expand, Friendly, Formal or Professional, or translate between 20 languages, then Insert the result back or copy it.
 - 🤖 **AI or Human? estimate** — paste a text and get a percentage estimate with the signs explained in simple words. It is only an estimate, never proof (see below).
 - 🛠️ **Yours to change** — MIT licensed. Fork it, deploy it, make it your own.
 
@@ -56,6 +57,12 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Get a professional email with a subject line, plus other subject ideas
 - Copy the full email, subject, or body
 
+**Rewrite tab (Rewrite / Translate)**
+- Like a writing-assistant keyboard: type or paste text, then tap a style chip — **Improve, Rephrase, Shorten, Expand, Friendly, Formal, Professional** — and the AI rewrites it in that style, in the same language
+- **Translate** segment: pick a target language (20 included — Arabic, Hindi, Malayalam, Tamil, Urdu, Spanish, French, and more); the source language is detected automatically
+- **Insert** puts the result back into the text box so you can rewrite or translate it again; **Regenerate** tries again; **Copy** copies the result
+- Word count before → after is shown
+
 **AI Detect tab ("AI or Human?")**
 - Paste a text and get an estimate: percentage likely AI, a verdict (Likely human / Mixed / Likely AI), and a confidence level
 - The signs it noticed, explained in simple words (each one leans AI, Human, or Neutral)
@@ -67,7 +74,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 - Save, clear, and test your connection
 
 **Saved tab**
-- Past checks, emails, and AI detections are saved in your browser (localStorage)
+- Past checks, rewrites, translations, emails, and AI detections are saved in your browser (localStorage)
 - Open them again, delete one, or clear all
 - Nothing is saved on a server. There is no database and no login.
 
@@ -181,7 +188,7 @@ Every time you push new code to GitHub, Vercel updates the site automatically.
 grammar-checker/
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx            # Main page with the five tabs
+│   │   ├── page.tsx            # Main page with the six tabs
 │   │   ├── layout.tsx          # Page title and layout
 │   │   ├── globals.css         # Global styles (Tailwind)
 │   │   └── api/
@@ -189,11 +196,14 @@ grammar-checker/
 │   │       ├── email/route.ts  # AI email writer
 │   │       ├── define/route.ts # AI dictionary
 │   │       ├── detect/route.ts # AI-or-human estimate
+│   │       ├── rewrite/route.ts # AI rewrite styles
+│   │       ├── translate/route.ts # AI translation
 │   │       └── test/route.ts   # Test visitor's API key
 │   ├── components/
 │   │   ├── CheckTab.tsx        # Check tab UI
 │   │   ├── EmailTab.tsx        # Write email tab UI
 │   │   ├── DetectTab.tsx       # AI-or-human estimate tab UI
+│   │   ├── RewriteTab.tsx      # Rewrite / Translate tab UI
 │   │   ├── SavedTab.tsx        # Saved history UI
 │   │   ├── SettingsTab.tsx     # Bring-your-own-key settings
 │   │   ├── KeyBanner.tsx       # "Add your key" first-run prompt
