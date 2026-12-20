@@ -15,7 +15,7 @@ export default function OpenGraphImage() {
           display: "flex",
           alignItems: "center",
           background:
-            "radial-gradient(circle at 25% 50%, #7c2d12 0%, #2b1608 55%, #17100b 100%)",
+            "radial-gradient(circle at 25% 50%, #2a2419 0%, #171410 55%, #101010 100%)",
           padding: "65px 80px",
           fontFamily: "sans-serif",
         }}
@@ -37,7 +37,7 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              color: "#ffb26b",
+              color: "#c9a96a",
               fontSize: 34,
               fontWeight: 700,
               letterSpacing: 4,
@@ -59,7 +59,7 @@ export default function OpenGraphImage() {
           </div>
           <div
             style={{
-              color: "#ffe7d1",
+              color: "#f1e3c8",
               fontSize: 36,
               lineHeight: 1.35,
               marginTop: 24,

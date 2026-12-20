@@ -13,8 +13,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg)](https://www.typescriptlang.org)
-[![Bring your own key](https://img.shields.io/badge/API-Bring%20your%20own%20key-orange.svg)](#how-the-api-key-works-important-simple-version)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-orange.svg)](#contributing)
+[![Bring your own key](https://img.shields.io/badge/API-Bring%20your%20own%20key-c9a96a.svg)](#how-the-api-key-works-important-simple-version)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-c9a96a.svg)](#contributing)
 
 🌐 [**Official Website / Live Demo**](https://grammar-checker-one.vercel.app) | 📖 [**Documentation**](#features)
 
@@ -48,7 +48,7 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 ## Features
 
 - 🌙 **Dark mode** — tap the theme button in the header to switch between System, Light, and Dark. Your choice is saved in your browser, and System follows your phone/computer setting.
-- 🫧 **Editorial Liquid Glass UI** — flat neutral background (near-black in dark mode, neutral white in light mode), bold editorial hero type, neutral glass tabs/chips with Apple-style liquid sliding thumb (drag it: stretches, magnifies, springs into place), and light-orange reserved only for the main action button on each screen. Respects reduced-motion settings.
+- 🫧 **Editorial Liquid Glass UI** — flat neutral background (near-black in dark mode, neutral white in light mode), bold editorial hero type, neutral glass tabs/chips with Apple-style liquid sliding thumb (drag it: stretches, magnifies, springs into place), and champagne ivory with a muted-gold rim reserved only for the main action button on each screen. Respects reduced-motion settings.
 - 🗑️ **Clear button on every tab** — one tap empties the current inputs and result so you can start fresh (no backspacing everything); your saved history is kept.
 
 **Check tab**

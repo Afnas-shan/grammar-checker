@@ -445,7 +445,7 @@ export default function CheckTab({
                 className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide ${
                   hasKey
                     ? "bg-stone-900/10 text-stone-700 dark:bg-white/15 dark:text-stone-100"
-                    : "bg-black/20 text-[#2a1503]"
+                    : "bg-black/20 text-[#17130c]"
                 }`}
               >
                 FREE
