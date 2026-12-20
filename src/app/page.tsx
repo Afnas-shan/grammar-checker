@@ -198,7 +198,7 @@ export default function Home() {
             {!hasKey && (
               <span
                 aria-label="API key needed"
-                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-orange-500"
+                className="absolute right-1 top-1 h-2 w-2 rounded-full bg-stone-400 dark:bg-white"
               />
             )}
           </button>

@@ -212,7 +212,7 @@ export default function SettingsTab({
   }
 
   const inputClass =
-    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900";
+    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900";
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400";
   const activePreset = PRESETS.find((p) => p.id === preset);
@@ -268,7 +268,7 @@ export default function SettingsTab({
           Gemini, Groq, and OpenRouter below have free tiers, so you can
           start without paying.
         </p>
-        <p className="mt-2 rounded-2xl bg-orange-50 dark:bg-orange-950 p-3 text-sm leading-relaxed text-orange-900 dark:text-orange-100">
+        <p className="mt-2 rounded-2xl bg-stone-100 dark:bg-stone-800/70 p-3 text-sm leading-relaxed text-stone-900 dark:text-stone-100">
           Your key is saved <strong>only in this browser</strong> on this
           device. When you tap Check, it is sent through this site&apos;s
           server to your AI provider to do the check. This app&apos;s code
@@ -290,7 +290,7 @@ export default function SettingsTab({
                     aria-pressed={selected}
                     className={`btn-glass btn-glass-rect flex min-h-11 items-center justify-center gap-1.5 px-2 py-2 text-sm font-semibold ${
                       selected
-                        ? "btn-glass-primary"
+                        ? "btn-selected"
                         : "text-stone-700 dark:text-stone-200"
                     }`}
                   >
@@ -299,8 +299,8 @@ export default function SettingsTab({
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                           selected
-                            ? "bg-white/25 text-white"
-                            : "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200"
+                            ? "bg-white/20 text-inherit"
+                            : "bg-stone-100 text-stone-800 dark:bg-stone-900 dark:text-stone-200"
                         }`}
                       >
                         FREE
@@ -318,7 +318,7 @@ export default function SettingsTab({
                     href={activePreset.keyUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-orange-700 underline dark:text-orange-300"
+                    className="font-semibold text-stone-700 underline dark:text-stone-300"
                   >
                     {activePreset.keyLinkLabel ?? "Get a key"} ↗
                   </a>
@@ -375,7 +375,7 @@ export default function SettingsTab({
                 {settings.model || "No model chosen"}
               </span>
               {currentIsFree && (
-                <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-orange-800 dark:text-orange-200">
+                <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-stone-800 dark:text-stone-200">
                   FREE
                 </span>
               )}
@@ -392,7 +392,7 @@ export default function SettingsTab({
                 type="button"
                 onClick={handleLoadModels}
                 disabled={loadingModels}
-                className="btn-glass btn-glass-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                className="btn-glass px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-200 disabled:opacity-60"
               >
                 {loadingModels
                   ? "Loading models…"
@@ -404,7 +404,7 @@ export default function SettingsTab({
                 <button
                   type="button"
                   onClick={() => setShowModelList((v) => !v)}
-                  className="btn-glass btn-glass-accent px-4 py-2 text-sm font-semibold text-orange-700 dark:text-orange-300"
+                  className="btn-glass px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-200"
                 >
                   {showModelList ? "Hide list" : "Choose model"}
                 </button>
@@ -499,7 +499,7 @@ export default function SettingsTab({
                           )}
                         </span>
                         {(free || m.free) && (
-                          <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-orange-800 dark:text-orange-200">
+                          <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-stone-800 dark:text-stone-200">
                             FREE
                           </span>
                         )}
@@ -537,7 +537,7 @@ export default function SettingsTab({
                                 </span>
                               )}
                             </span>
-                            <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-orange-800 dark:text-orange-200">
+                            <span className="shrink-0 chip-glass px-2 py-0.5 text-xs font-bold text-stone-800 dark:text-stone-200">
                               FREE
                             </span>
                           </button>
@@ -562,7 +562,7 @@ export default function SettingsTab({
           <button
             type="button"
             onClick={handleSave}
-            className="btn-glass btn-glass-primary px-5 py-2.5 font-semibold text-white"
+            className="btn-glass btn-glass-primary px-5 py-2.5 font-semibold"
           >
             {saved ? "Saved ✓" : "Save"}
           </button>
@@ -570,7 +570,7 @@ export default function SettingsTab({
             type="button"
             onClick={() => void handleTest()}
             disabled={testing}
-            className="btn-glass btn-glass-accent px-5 py-2.5 font-semibold text-orange-700 dark:text-orange-300 disabled:opacity-60"
+            className="btn-glass px-5 py-2.5 font-semibold text-stone-700 dark:text-stone-200 disabled:opacity-60"
           >
             {testing ? "Testing…" : "Test connection"}
           </button>
@@ -587,7 +587,7 @@ export default function SettingsTab({
           <p
             className={`mt-3 rounded-xl p-3 text-sm ${
               testResult.ok
-                ? "bg-orange-50 dark:bg-orange-950 text-orange-800 dark:text-orange-200"
+                ? "bg-stone-100 dark:bg-stone-800/70 text-stone-800 dark:text-stone-200"
                 : "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300"
             }`}
           >

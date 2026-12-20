@@ -54,7 +54,7 @@ export default function DictionaryModal({
           <div>
             <h3 className="text-2xl font-bold">{result?.word ?? word}</h3>
             {result && (
-              <p className="text-sm italic text-orange-700 dark:text-orange-300">
+              <p className="text-sm italic text-stone-700 dark:text-stone-300">
                 {result.partOfSpeech}
               </p>
             )}
@@ -87,7 +87,7 @@ export default function DictionaryModal({
                   {result.synonyms.map((s) => (
                     <span
                       key={s}
-                      className="chip-glass px-2.5 py-1 text-sm text-orange-800 dark:text-orange-200"
+                      className="chip-glass px-2.5 py-1 text-sm text-stone-800 dark:text-stone-200"
                     >
                       {s}
                     </span>

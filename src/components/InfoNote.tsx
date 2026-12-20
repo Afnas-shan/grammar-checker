@@ -17,7 +17,7 @@ export default function InfoNote({
 }: {
   children: ReactNode;
   label?: string;
-  tone?: "neutral" | "amber";
+  tone?: "neutral" | "strong";
   /** Timer only runs while the containing tab is visible. */
   active?: boolean;
   className?: string;
@@ -31,12 +31,12 @@ export default function InfoNote({
   }, [active, expanded]);
 
   const toneClass =
-    tone === "amber"
-      ? "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
-      : "bg-stone-50 text-stone-600 dark:bg-stone-800/60 dark:text-stone-300";
+    tone === "strong"
+      ? "bg-stone-100 text-stone-800 dark:bg-stone-800/70 dark:text-stone-200"
+      : "bg-stone-100 text-stone-600 dark:bg-stone-800/60 dark:text-stone-300";
   const buttonClass =
-    tone === "amber"
-      ? "border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-900"
+    tone === "strong"
+      ? "border-stone-300 text-stone-700 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-900"
       : "border-stone-300 text-stone-500 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-400 dark:hover:bg-stone-800";
 
   if (!expanded) {

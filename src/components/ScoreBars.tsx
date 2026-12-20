@@ -1,8 +1,8 @@
 import type { Scores } from "@/lib/types";
 
 function barColor(score: number): string {
-  if (score >= 80) return "bg-orange-500";
-  if (score >= 55) return "bg-amber-400";
+  if (score >= 80) return "bg-stone-800 dark:bg-stone-100";
+  if (score >= 55) return "bg-stone-400";
   return "bg-red-400";
 }
 
@@ -16,10 +16,10 @@ export default function ScoreBars({ scores }: { scores: Scores }) {
   return (
     <div className="flex items-center gap-4">
       <div className="glass-card-accent flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-2">
-        <span className="text-2xl font-bold leading-none text-orange-700 dark:text-orange-300">
+        <span className="text-2xl font-bold leading-none text-stone-700 dark:text-stone-300">
           {scores.overall}
         </span>
-        <span className="text-[10px] font-medium uppercase tracking-wide text-orange-600 dark:text-orange-400">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-stone-600 dark:text-stone-400">
           Score
         </span>
       </div>

@@ -261,7 +261,7 @@ export default function CheckTab({
           <button
             type="button"
             onClick={() => setDictWord(word)}
-            className="rounded px-0.5 underline decoration-orange-300 decoration-dotted underline-offset-4"
+            className="rounded px-0.5 underline decoration-stone-300 decoration-dotted underline-offset-4"
             title={`Tap for dictionary: ${word}`}
           >
             {word}
@@ -274,7 +274,7 @@ export default function CheckTab({
 
   return (
     <div className="space-y-4">
-      {/* Editorial hero: one strong orange card, bold type, no icon. */}
+      {/* Editorial hero: neutral ink card, bold type, no icon. Orange is reserved for the main action button. */}
       <section className="glass-hero relative overflow-hidden rounded-[28px] px-5 pb-5 pt-4">
         <p className="hero-kicker">Writing studio</p>
         <h2 className="hero-title mt-1.5">
@@ -299,7 +299,7 @@ export default function CheckTab({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="btn-glass btn-glass-primary mt-2.5 inline-flex h-11 items-center justify-center px-5 font-bold"
+            className="btn-glass btn-ink mt-2.5 inline-flex h-11 items-center justify-center px-5 font-bold"
           >
             Open Settings
           </button>
@@ -371,26 +371,26 @@ export default function CheckTab({
             rows={7}
             maxLength={8000}
             placeholder="Type or paste your text here, in any language…"
-            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900"
           />
         </label>
 
         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-sm text-stone-500 dark:text-stone-400">
           <span className="flex items-center gap-1.5">
-            <span className="accent-dot bg-orange-400 text-orange-400" aria-hidden="true" />
+            <span className="accent-dot bg-stone-400 text-stone-400" aria-hidden="true" />
             <strong className="font-bold text-stone-800 dark:text-stone-100">{stats.words}</strong> words
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="accent-dot bg-amber-400 text-amber-400" aria-hidden="true" />
+            <span className="accent-dot bg-stone-400 text-stone-400" aria-hidden="true" />
             <strong className="font-bold text-stone-800 dark:text-stone-100">{stats.sentences}</strong> sentences
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="accent-dot bg-amber-300 text-amber-300" aria-hidden="true" />
+            <span className="accent-dot bg-stone-300 text-stone-300" aria-hidden="true" />
             <strong className="font-bold text-stone-800 dark:text-stone-100">{stats.characters}</strong> chars
           </span>
           {context && (
             <span
-              className="chip-glass px-2.5 py-0.5 text-xs font-semibold text-orange-800 dark:text-orange-200"
+              className="chip-glass px-2.5 py-0.5 text-xs font-semibold text-stone-800 dark:text-stone-200"
               title={CONTEXT_HINTS[context]}
             >
               {context} writing
@@ -436,7 +436,7 @@ export default function CheckTab({
               onClick={runFreeBasicCheck}
               className={`btn-glass inline-flex h-[52px] min-w-0 items-center justify-center gap-1.5 px-2 text-sm font-bold sm:px-3 sm:text-[15px] ${
                 hasKey
-                  ? "btn-glass-accent text-orange-800 dark:text-orange-200"
+                  ? "text-stone-700 dark:text-stone-200"
                   : "btn-glass-primary"
               }`}
             >
@@ -444,8 +444,8 @@ export default function CheckTab({
               <span
                 className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide ${
                   hasKey
-                    ? "bg-orange-600/15 text-orange-800 dark:bg-orange-300/20 dark:text-orange-100"
-                    : "bg-white/25 text-white dark:bg-orange-950/10 dark:text-orange-950"
+                    ? "bg-stone-900/10 text-stone-700 dark:bg-white/15 dark:text-stone-100"
+                    : "bg-black/20 text-[#2a1503]"
                 }`}
               >
                 FREE
@@ -489,7 +489,7 @@ export default function CheckTab({
 
       {(continuation || completing) && (
         <section className="glass-card rounded-[28px] p-4 sm:p-5">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-stone-700 dark:text-stone-300">
             ✨ Continue writing
             {completing && (
               <span className="ml-2 font-medium normal-case text-stone-400 dark:text-stone-500">
@@ -499,7 +499,7 @@ export default function CheckTab({
           </h2>
           {completing && (
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
-              <div className="h-full w-1/2 animate-pulse rounded-full bg-orange-500" />
+              <div className="h-full w-1/2 animate-pulse rounded-full bg-stone-500" />
             </div>
           )}
           <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
@@ -511,7 +511,7 @@ export default function CheckTab({
               type="button"
               onClick={insertContinuation}
               disabled={completing || !continuation.trim()}
-              className="btn-glass btn-glass-primary px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="btn-glass btn-ink px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
               Insert
             </button>
@@ -544,7 +544,7 @@ export default function CheckTab({
           <section className="glass-card rounded-[28px] p-4 sm:p-5">
             <ScoreBars scores={result.scores} />
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              <span className="btn-glass btn-glass-primary inline-flex items-center px-3 py-1 font-semibold">
+              <span className="chip-glass inline-flex items-center px-3 py-1 font-semibold text-stone-800 dark:text-stone-100">
                 {result.source === "basic"
                   ? "Free basic check · on your phone"
                   : "✨ AI check"}
@@ -554,7 +554,7 @@ export default function CheckTab({
                   {result.context} writing
                 </span>
               )}
-              <span className="chip-glass px-3 py-1 font-medium text-orange-800 dark:text-orange-200">
+              <span className="chip-glass px-3 py-1 font-medium text-stone-800 dark:text-stone-200">
                 Tone: {result.tone}
               </span>
               <span className="chip-glass px-3 py-1 text-stone-700 dark:text-stone-200">
@@ -611,7 +611,7 @@ export default function CheckTab({
               <button
                 type="button"
                 onClick={() => setText(displayedText)}
-                className="btn-glass btn-glass-primary px-4 py-2 text-sm font-semibold text-white"
+                className="btn-glass btn-ink px-4 py-2 text-sm font-semibold"
               >
                 Use this text
               </button>
@@ -645,7 +645,7 @@ export default function CheckTab({
                         {issue.original}
                       </span>
                       <span aria-hidden="true">→</span>
-                      <span className="font-semibold text-orange-700 dark:text-orange-300">
+                      <span className="font-semibold text-stone-700 dark:text-stone-300">
                         {issue.replacement}
                       </span>
                     </div>

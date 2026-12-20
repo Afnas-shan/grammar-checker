@@ -210,7 +210,7 @@ export default function RewriteTab({
                 ? "Type or paste text, then tap a style below…"
                 : "Type or paste text to translate…"
             }
-            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900"
           />
         </label>
         <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
@@ -246,7 +246,7 @@ export default function RewriteTab({
               <select
                 value={targetLanguage}
                 onChange={(e) => setTargetLanguage(e.target.value)}
-                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
+                className="w-full glass-input rounded-2xl border p-3 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900"
               >
                 {LANGUAGES.map((language) => (
                   <option key={language} value={language}>
@@ -297,14 +297,14 @@ export default function RewriteTab({
               {inputStats.words} → {resultStats.words} words
             </span>
           </div>
-          <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-orange-100 dark:border-orange-900 bg-orange-50/50 dark:bg-orange-950/50 p-4 leading-relaxed">
+          <p className="mt-3 whitespace-pre-wrap rounded-2xl border border-stone-100 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-900 p-4 leading-relaxed">
             {result}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={useAsInput}
-              className="btn-glass btn-glass-primary px-5 py-2.5 text-sm font-semibold text-white"
+              className="btn-glass btn-ink px-5 py-2.5 text-sm font-semibold"
             >
               Insert ↑ use as input
             </button>

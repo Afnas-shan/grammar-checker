@@ -171,7 +171,7 @@ export default function EmailTab({
   );
 
   const inputClass =
-    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900";
+    "w-full glass-input rounded-2xl border px-3 py-2.5 outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900";
   const labelClass =
     "mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400";
 
@@ -251,7 +251,7 @@ export default function EmailTab({
             rows={5}
             maxLength={4000}
             placeholder="e.g. I want one day off next Friday because I have a doctor appointment. I will finish my work before."
-            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900"
           />
         </label>
 
@@ -282,27 +282,27 @@ export default function EmailTab({
 
         {loading && (
           <div
-            className="mt-4 rounded-2xl bg-orange-50 dark:bg-orange-950/60 p-3"
+            className="mt-4 rounded-2xl bg-stone-100 dark:bg-stone-900 p-3"
             role="status"
             aria-live="polite"
           >
-            <div className="flex items-center gap-2.5 text-sm font-medium text-orange-800 dark:text-orange-200">
-              <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-orange-300 border-t-orange-600 dark:border-orange-800 dark:border-t-orange-300" />
+            <div className="flex items-center gap-2.5 text-sm font-medium text-stone-800 dark:text-stone-200">
+              <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-stone-300 border-t-stone-600 dark:border-stone-800 dark:border-t-stone-300" />
               <span>{phase || "Writing your email…"}</span>
-              <span className="ml-auto tabular-nums text-orange-600 dark:text-orange-400">
+              <span className="ml-auto tabular-nums text-stone-600 dark:text-stone-400">
                 {elapsed}s
               </span>
             </div>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-orange-100 dark:bg-orange-900">
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-stone-100 dark:bg-stone-900">
               <div
-                className="h-full animate-pulse rounded-full bg-orange-500 transition-all duration-500"
+                className="h-full animate-pulse rounded-full bg-stone-500 transition-all duration-500"
                 style={{
                   width: `${partial?.startedBody ? 85 : Math.min(70, 12 + elapsed * 4)}%`,
                 }}
               />
             </div>
             {elapsed >= 15 && !partial?.startedBody && (
-              <p className="mt-2 text-xs text-orange-700 dark:text-orange-300">
+              <p className="mt-2 text-xs text-stone-700 dark:text-stone-300">
                 Thinking models and free models can take a little while.
                 Your email will appear below as it is written.
               </p>
@@ -326,7 +326,7 @@ export default function EmailTab({
           <hr className="my-4 border-stone-100 dark:border-stone-800" />
           <p className="whitespace-pre-wrap leading-relaxed">
             {partial.body}
-            <span className="animate-pulse text-orange-500"> ▍</span>
+            <span className="animate-pulse text-stone-500"> ▍</span>
           </p>
         </section>
       )}

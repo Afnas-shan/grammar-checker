@@ -16,7 +16,7 @@ export default function KeyBanner({
       <button
         type="button"
         onClick={onOpenSettings}
-        className="mt-3 btn-glass btn-glass-primary px-5 py-2.5 font-bold"
+        className="mt-3 btn-glass btn-ink px-5 py-2.5 font-bold"
       >
         Open Settings
       </button>

@@ -41,7 +41,7 @@ export default function CopyButton({
     <button
       type="button"
       onClick={handleCopy}
-      className={`btn-glass btn-glass-accent inline-flex min-h-10 items-center justify-center px-4 py-2 text-sm font-semibold text-orange-700 dark:text-orange-300 ${className}`}
+      className={`btn-glass inline-flex min-h-10 items-center justify-center px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-200 ${className}`}
     >
       {copied ? "Copied ✓" : label}
     </button>

@@ -9,13 +9,13 @@ import type { DetectResult, SavedDetect } from "@/lib/types";
 
 function gaugeColor(probability: number): string {
   if (probability >= 65) return "bg-red-400";
-  if (probability >= 40) return "bg-amber-400";
-  return "bg-orange-500";
+  if (probability >= 40) return "bg-stone-400";
+  return "bg-stone-500";
 }
 
 function leansStyle(leans: string): string {
   if (leans === "AI") return "bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300";
-  if (leans === "Human") return "bg-orange-50 dark:bg-orange-950 text-orange-700 dark:text-orange-300";
+  if (leans === "Human") return "bg-stone-100 dark:bg-stone-800/70 text-stone-700 dark:text-stone-300";
   return "bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300";
 }
 
@@ -98,7 +98,7 @@ export default function DetectTab({
             rows={8}
             maxLength={8000}
             placeholder="Paste the text here… Longer text (100+ words) gives a better estimate."
-            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-900"
+            className="w-full resize-y glass-input rounded-2xl border p-3 leading-relaxed outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-100 dark:focus:ring-stone-900"
           />
         </label>
         <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
@@ -227,7 +227,7 @@ export default function DetectTab({
             </>
           )}
 
-          <p className="mt-5 rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 p-3 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
+          <p className="mt-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-100 dark:bg-stone-800/70 p-3 text-sm leading-relaxed text-stone-800 dark:text-stone-200">
             ⚠️ This is only an <strong>estimate</strong>, not proof. AI
             detectors are often wrong — human writing can look like AI, and AI
             writing can look human. Please do not use this result alone to

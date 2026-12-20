@@ -1027,3 +1027,145 @@ body, .dark body {
 .dark .dark\:bg-orange-950\/60, .dark .dark\:bg-orange-950\/50 { background-color: rgb(249 115 22 / 0.07) !important; }
 .dark .dark\:text-amber-200, .dark .dark\:text-orange-100 { color: #e7ded2 !important; }
 .dark .dark\:border-amber-900, .dark .dark\:border-orange-900 { border-color: rgb(249 115 22 / 0.3) !important; }
+
+/* ================================================================== */
+/* Colour discipline: flat neutral background + neutral glass UI.      */
+/* Light-orange accent is reserved ONLY for .btn-glass-primary, the    */
+/* one main action button per screen. Tabs, chips, sliders, hero,      */
+/* badges, dots, scores and focus rings are neutral white/grey/ink.    */
+/* ================================================================== */
+:root {
+  --background: #fafafa;
+  --foreground: #171717;
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.9);
+  --glass-border: rgb(0 0 0 / 0.08);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.06);
+  --glass-btn-bg: rgb(255 255 255 / 0.8);
+  --glass-btn-border: rgb(0 0 0 / 0.1);
+  --glass-btn-shadow: 0 1px 2px rgb(0 0 0 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --glass-input-bg: rgb(255 255 255 / 0.9);
+  --glass-input-border: rgb(0 0 0 / 0.1);
+  --scrollbar-thumb: rgb(0 0 0 / 0.22);
+  --scrollbar-thumb-hover: rgb(0 0 0 / 0.4);
+}
+.dark {
+  --background: #101010;
+  --foreground: #f5f5f5;
+  --glass-bg: rgb(255 255 255 / 0.06);
+  --glass-bg-strong: rgb(255 255 255 / 0.045);
+  --glass-border: rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 16px 40px rgb(0 0 0 / 0.35);
+  --glass-btn-bg: rgb(255 255 255 / 0.07);
+  --glass-btn-border: rgb(255 255 255 / 0.12);
+  --glass-btn-shadow: 0 2px 8px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  --glass-input-bg: rgb(255 255 255 / 0.04);
+  --glass-input-border: rgb(255 255 255 / 0.11);
+  --scrollbar-thumb: rgb(255 255 255 / 0.22);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 0.4);
+}
+/* Flat background, no glow */
+body, .dark body { background: var(--background); background-attachment: initial; }
+.dark textarea::placeholder, .dark input::placeholder { color: #8a8a8a; }
+::selection { background: rgb(0 0 0 / 0.14); }
+.dark ::selection { background: rgb(255 255 255 / 0.28); }
+
+/* Hero: neutral ink card, white editorial type (both modes) */
+.glass-hero, .dark .glass-hero {
+  background: linear-gradient(150deg, #262626, #141414 60%, #0c0c0c);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.22);
+  color: #fafafa;
+}
+.hero-kicker { color: rgb(255 255 255 / 0.55); }
+.hero-sub { color: rgb(255 255 255 / 0.68); }
+.wordmark i { color: inherit; }
+
+/* Neutral selected states: chips, icon buttons, rows, goal chips */
+.chip-glass-active, .dark .chip-glass-active,
+.glass-icon-btn-active, .dark .glass-icon-btn-active,
+.btn-selected {
+  background: #171717;
+  border-color: #171717;
+  color: #fafafa;
+  text-shadow: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.dark .chip-glass-active, .dark .glass-icon-btn-active, .dark .btn-selected {
+  background: #f5f5f5;
+  border-color: #f5f5f5;
+  color: #171717;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45), inset 0 1px 0 #fff;
+}
+.goal-chip-active { background: #171717; border-color: #171717; color: #fafafa; }
+.dark .goal-chip-active { background: #f5f5f5; border-color: #f5f5f5; color: #171717; }
+.glass-card-accent { border-color: var(--glass-border); }
+.glass-row-selected, .dark .glass-row-selected { background: rgb(0 0 0 / 0.06); }
+.dark .glass-row-selected { background: rgb(255 255 255 / 0.09); }
+.btn-glass-accent, .dark .btn-glass-accent { background: var(--glass-btn-bg); border-color: var(--glass-btn-border); }
+
+/* Neutral strong button (secondary CTAs: Open Settings, Insert, Use) */
+.btn-ink {
+  background: #171717;
+  border-color: #171717;
+  color: #fafafa;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.dark .btn-ink {
+  background: #f5f5f5;
+  border-color: #f5f5f5;
+  color: #171717;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.45), inset 0 1px 0 #fff;
+}
+.btn-ink::before { background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.02)); }
+.dark .btn-ink::before { background: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.05)); }
+
+/* Liquid slider thumb: neutral frosted glass */
+.liquid-thumb {
+  background: linear-gradient(160deg, #ffffff, #f0f0f0 55%, #e2e2e2);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 0.18),
+    inset 0 1px 0 #fff,
+    inset 0 -8px 14px rgb(0 0 0 / 0.08);
+}
+.dark .liquid-thumb {
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.2) 55%, rgb(255 255 255 / 0.14));
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -8px 14px rgb(0 0 0 / 0.25);
+}
+.liquid-seg-active { color: #171717; }
+.dark .liquid-seg-active { color: #ffffff; }
+.glass-tab-active, .dark .glass-tab-active { color: inherit; text-shadow: none; }
+.nav-blob, .dark .nav-blob { background: rgb(255 255 255 / 0.22); box-shadow: none; }
+.nav-satellite, .dark .nav-satellite { background: rgb(255 255 255 / 0.35); }
+
+/* Switch, focus rings, input focus: neutral, still clearly visible */
+.glass-switch::after { background: linear-gradient(160deg, #fff, #e5e5e5); }
+.glass-switch:checked { background: #171717; border-color: #171717; }
+.dark .glass-switch:checked { background: #f5f5f5; border-color: #f5f5f5; }
+.dark .glass-switch:checked::after { background: linear-gradient(160deg, #3a3a3a, #171717); }
+.btn-glass:focus-visible, button.chip-glass:focus-visible, .glass-tab:focus-visible,
+.glass-icon-btn:focus-visible, .glass-switch:focus-visible, .goal-chip:focus-visible,
+.liquid-seg:focus-visible, .glass-row-btn:focus-visible {
+  outline: 2px solid rgb(23 23 23 / 0.85);
+  outline-offset: 2px;
+}
+.dark .btn-glass:focus-visible, .dark button.chip-glass:focus-visible, .dark .glass-tab:focus-visible,
+.dark .glass-icon-btn:focus-visible, .dark .glass-switch:focus-visible, .dark .goal-chip:focus-visible,
+.dark .liquid-seg:focus-visible, .dark .glass-row-btn:focus-visible {
+  outline-color: rgb(255 255 255 / 0.9);
+}
+.glass-input:focus { border-color: rgb(0 0 0 / 0.45); box-shadow: 0 0 0 3px rgb(0 0 0 / 0.1); }
+.dark .glass-input:focus { border-color: rgb(255 255 255 / 0.55); box-shadow: 0 0 0 3px rgb(255 255 255 / 0.14); }
+.accent-dot { box-shadow: none; }
+
+/* Old orange/amber notice overrides -> neutral */
+.dark .dark\:bg-orange-950, .dark .dark\:bg-amber-950 { background-color: rgb(255 255 255 / 0.07) !important; }
+.dark .dark\:bg-orange-950\/60, .dark .dark\:bg-orange-950\/50 { background-color: rgb(255 255 255 / 0.05) !important; }
+.dark .dark\:text-amber-200, .dark .dark\:text-orange-100 { color: #e5e5e5 !important; }
+.dark .dark\:border-amber-900, .dark .dark\:border-orange-900 { border-color: rgb(255 255 255 / 0.14) !important; }
+@media (prefers-reduced-transparency: reduce) {
+  .dark .glass-card { background: #1a1a1a; }
+}
