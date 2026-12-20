@@ -368,6 +368,26 @@ export default function Home() {
       </div>
 
       <footer className="mt-6 px-1 text-center text-xs leading-relaxed text-stone-400 dark:text-stone-500">
+        <a
+          href="https://github.com/Afnas-shan/grammar-checker/releases/download/v1.0.0/Bayanly-v1.0.0.apk"
+          className="btn-glass mb-4 inline-flex items-center gap-2 px-4 py-2.5 text-[13px] font-medium text-stone-700 dark:text-stone-200"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="relative z-[1] h-4 w-4 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+            <path d="M12 7v6m0 0 2.5-2.5M12 13 9.5 10.5" />
+          </svg>
+          <span className="relative z-[1]">Android app — download APK</span>
+        </a>
+        <br />
         Bring your own AI key for the AI features: it is saved only in this
         browser and sent to your AI provider through this site&apos;s server
         when you use one. Printed scan is free and standalone in your
