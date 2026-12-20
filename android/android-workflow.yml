@@ -1,0 +1,75 @@
+name: Android APK
+
+# Builds the Bayanly Android wrapper APK and publishes it as a GitHub Release
+# asset. The APK is a WebView wrapper around https://grammar-checker-one.vercel.app
+# (the web app's AI features need its server API routes).
+#
+# Signing: uses the ANDROID_KEYSTORE_BASE64 secret if set (release keystore,
+# with ANDROID_KEYSTORE_PASS / ANDROID_KEY_ALIAS / ANDROID_KEY_PASS secrets).
+# Otherwise falls back to the embedded open-source DEBUG keystore below so
+# sideload installs keep a consistent signature across releases. A debug key
+# is public by design - never use it for Play Store distribution.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Install Pillow (icon mipmaps)
+        run: pip install --quiet pillow
+      - name: Prepare signing keystore
+        env:
+          SECRET_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$SECRET_KEYSTORE" ]; then
+            echo "$SECRET_KEYSTORE" | base64 -d > android/release.keystore
+            echo "KEYSTORE=$PWD/android/release.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASS=${{ secrets.ANDROID_KEYSTORE_PASS }}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "KEY_PASS=${{ secrets.ANDROID_KEY_PASS }}" >> "$GITHUB_ENV"
+          else
+            echo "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" | base64 -d > android/debug.keystore
+            echo "KEYSTORE=$PWD/android/debug.keystore" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK
+        run: OUT="$PWD/Bayanly-v1.0.0.apk" bash android/build-apk.sh
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Bayanly for Android v1.0.0
+
+          A lightweight Android app wrapping the live Bayanly web app
+          (https://grammar-checker-one.vercel.app), so every feature works:
+          grammar check, professional emails, rewrite/translate, AI detect,
+          and scan (printed + handwriting).
+
+          Install: download Bayanly-v1.0.0.apk, open it, and allow
+          'install unknown apps' for your browser/file manager when Android
+          asks. Internet is required. Bring your own AI key in Settings
+          (free Gemini/Groq/OpenRouter presets included); the free basic
+          check and printed scan work with no key."
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 Bayanly-v1.0.0.apk --clobber
+          else
+            gh release create v1.0.0 Bayanly-v1.0.0.apk \
+              --title "Bayanly Android v1.0.0" --notes "$NOTES"
+          fi
