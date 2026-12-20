@@ -16,7 +16,7 @@
 [![Bring your own key](https://img.shields.io/badge/API-Bring%20your%20own%20key-c9a96a.svg)](#how-the-api-key-works-important-simple-version)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-c9a96a.svg)](#contributing)
 
-🌐 [**Official Website / Live Demo**](https://grammar-checker-one.vercel.app) | 📖 [**Documentation**](#features)
+🌐 [**Official Website / Live Demo**](https://grammar-checker-one.vercel.app) | 📱 [**Android APK**](#-android-app-apk) | 📖 [**Documentation**](#features)
 
 </div>
 
@@ -29,6 +29,16 @@ Writing clearly matters. But fixing your grammar shouldn't mean paying for a pre
 > **Bring your own key:** The site owner provides **no API key** and pays nothing. Each person who uses the app enters **their own** AI API key in Settings (the gear icon at the top, next to the theme button). Anyone can fork this repo, deploy it, and use it with their own key.
 
 👉 **Try it now:** the official live website is **[grammar-checker-one.vercel.app](https://grammar-checker-one.vercel.app)** — open it and tap **Free basic check** straight away (no key needed), or add your own AI key in Settings for deep AI corrections.
+
+## 📱 Android app (APK)
+
+Prefer an app icon on your home screen? Download the Android APK:
+
+⬇️ **[Download Bayanly-v1.0.0.apk](https://github.com/Afnas-shan/grammar-checker/releases/download/v1.0.0/Bayanly-v1.0.0.apk)** (GitHub Release v1.0.0)
+
+- **Install:** open the downloaded file and allow **“install unknown apps”** for your browser/file manager when Android asks.
+- The APK is a lightweight WebView wrapper of the live website, so every feature works exactly as on the web — grammar check, emails, rewrite/translate, AI detect, and Scan with camera/gallery. **Internet is required.**
+- Same bring-your-own-key design: add your own AI key in Settings (free Gemini/Groq/OpenRouter presets included); the **free basic check and printed Scan work with no key**.
 
 ## ✨ Why Bayanly?
 
