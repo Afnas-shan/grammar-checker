@@ -30,7 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null; echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
       - name: Install SDK packages
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
       - name: Install Pillow (icon mipmaps)
